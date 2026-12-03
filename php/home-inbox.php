@@ -57,9 +57,11 @@ $result = with_accounts(static function (array &$accounts) use ($user, $action):
         if ($id !== $user && isset($indices[$id]) && in_array($user, $accounts[$indices[$id]]['friends'] ?? [], true)) {
             $contact = $accounts[$indices[$id]];
             $contacts[] = public_member_profile($contact);
-            $count = count($me['dm_example_outbox'][$id] ?? []) + count($contact['dm_example_outbox'][$user] ?? []);
+            $days = chat_days(chat_history_path('dm', $user, $id));
+            $count = count($me['dm_example_outbox'][$id] ?? []) + count($contact['dm_example_outbox'][$user] ?? [])
+                + array_sum(array_map('count', $days));
             if ($count !== ($counts['account-' . $id] ?? 0)) {
-                $histories['account-' . $id] = dm_preview_history($me, $contact);
+                $histories['account-' . $id] = dm_preview_history($me, $contact, $days);
             }
         }
     }

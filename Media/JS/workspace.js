@@ -4,6 +4,18 @@
   const chatDialog = document.querySelector('#chat-settings-dialog');
   const toast = document.querySelector('#toast');
   const themeChoices = [...document.querySelectorAll('input[name="theme-choice"]')];
+  const presetColors = new Map();
+  for (const input of themeChoices) {
+    const preview = input.parentElement.querySelector('[data-preset-preview]');
+    if (preview) {
+      presetColors.set(input.value, {
+        background: preview.style.getPropertyValue('--preview-bg'),
+        surface: preview.style.getPropertyValue('--preview-panel'),
+        accent: preview.style.getPropertyValue('--preview-accent'),
+        text: preview.style.getPropertyValue('--preview-text')
+      });
+    }
+  }
   const themeColorInputs = Object.fromEntries([...document.querySelectorAll('[data-theme-color]')].map(input => [input.dataset.themeColor, input]));
   const customThemePreview = document.querySelector('[data-theme-preview="custom"]');
   const channelChoices = [...document.querySelectorAll('input[name="channel-position"]')];
@@ -53,7 +65,7 @@
   let preferences = { theme: 'discord', channelPosition: 'left', serverPosition: 'left', showMembers: true, dmCardSize: 'standard', colors: { ...defaultThemeColors } };
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
-    if (['discord', 'midnight', 'light', 'custom'].includes(saved.theme)) preferences.theme = saved.theme;
+    if (themeChoices.some(input => input.value === saved.theme)) preferences.theme = saved.theme;
     if (['left', 'right'].includes(saved.channelPosition)) preferences.channelPosition = saved.channelPosition;
     if (['left', 'right'].includes(saved.serverPosition)) preferences.serverPosition = saved.serverPosition;
     if (typeof saved.showMembers === 'boolean') preferences.showMembers = saved.showMembers;
@@ -68,18 +80,22 @@
   function applyPreferences(save = false) {
     document.body.dataset.theme = preferences.theme;
     const customProperties = ['--app-bg', '--panel', '--panel-deep', '--raised', '--line', '--text', '--muted', '--accent', '--input'];
-    if (preferences.theme === 'custom') {
-      const colors = preferences.colors;
+    const preset = presetColors.get(preferences.theme);
+    document.body.toggleAttribute('data-preset-palette', Boolean(preset));
+    const colors = preset || (preferences.theme === 'custom' ? preferences.colors : null);
+    if (colors) {
+      const light = getLuminance(colors.background) > .58;
+      const surfaceWeight = preset ? (light ? 92 : 84) : 78;
       document.body.style.setProperty('--app-bg', colors.background);
       document.body.style.setProperty('--panel', colors.surface);
       document.body.style.setProperty('--panel-deep', `color-mix(in srgb, ${colors.background} 58%, ${colors.surface})`);
-      document.body.style.setProperty('--raised', `color-mix(in srgb, ${colors.surface} 78%, ${colors.accent})`);
+      document.body.style.setProperty('--raised', `color-mix(in srgb, ${colors.surface} ${surfaceWeight}%, ${colors.accent})`);
       document.body.style.setProperty('--line', `color-mix(in srgb, ${colors.accent} 36%, ${colors.surface})`);
       document.body.style.setProperty('--text', colors.text);
-      document.body.style.setProperty('--muted', `color-mix(in srgb, ${colors.text} 64%, ${colors.surface})`);
+      document.body.style.setProperty('--muted', `color-mix(in srgb, ${colors.text} ${preset ? 84 : 64}%, ${colors.surface})`);
       document.body.style.setProperty('--accent', colors.accent);
       document.body.style.setProperty('--input', `color-mix(in srgb, ${colors.background} 58%, ${colors.surface})`);
-      document.body.style.colorScheme = getLuminance(colors.background) > .58 ? 'light' : 'dark';
+      document.body.style.colorScheme = light ? 'light' : 'dark';
     } else {
       customProperties.forEach(property => document.body.style.removeProperty(property));
       document.body.style.removeProperty('color-scheme');
@@ -238,6 +254,83 @@
     toastTimer = setTimeout(() => toast.classList.remove('visible'), 2800);
   }
 
+  const wallpaperFile = document.querySelector('#dm-wallpaper-file');
+  const removeWallpaper = document.querySelector('#dm-wallpaper-remove');
+  const wallpaperStatus = document.querySelector('#dm-wallpaper-status');
+  let wallpaperDatabase;
+  let wallpaperUrl;
+  let wallpaperRevision = 0;
+
+  async function wallpaperRecord(contact, action, file) {
+    if (!wallpaperDatabase) {
+      wallpaperDatabase = new Promise((resolve, reject) => {
+        const open = indexedDB.open('corebite-chat-backgrounds', 1);
+        open.onupgradeneeded = () => open.result.createObjectStore('images');
+        open.onsuccess = () => resolve(open.result);
+        open.onerror = () => reject(open.error);
+      }).catch(error => { wallpaperDatabase = null; throw error; });
+    }
+    const db = await wallpaperDatabase;
+    const key = [dmList.dataset.accountId, contact];
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('images', action === 'get' ? 'readonly' : 'readwrite');
+      const images = tx.objectStore('images');
+      const request = action === 'put' ? images.put(file, key) : images[action](key);
+      tx.oncomplete = () => resolve(request.result);
+      tx.onabort = () => reject(tx.error);
+    });
+  }
+
+  function displayWallpaper(file) {
+    if (wallpaperUrl) URL.revokeObjectURL(wallpaperUrl);
+    wallpaperUrl = file ? URL.createObjectURL(file) : null;
+    if (wallpaperUrl) dmChat.style.setProperty('--dm-wallpaper', 'url("' + wallpaperUrl + '")');
+    else dmChat.style.removeProperty('--dm-wallpaper');
+    removeWallpaper.hidden = !file;
+    wallpaperStatus.textContent = file?.name || '';
+  }
+
+  async function loadWallpaper(contact) {
+    const revision = ++wallpaperRevision;
+    displayWallpaper(null);
+    try {
+      const file = await wallpaperRecord(contact, 'get');
+      if (revision === wallpaperRevision && contact === activeContactId) displayWallpaper(file);
+    } catch { /* El chat puede abrirse aunque el almacenamiento local esté bloqueado. */ }
+  }
+
+  async function changeWallpaper(file) {
+    const contact = activeContactId;
+    if (!contact) return;
+    if (file && !['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type)) {
+      wallpaperStatus.textContent = 'Elige una imagen PNG, JPG, WebP o GIF.';
+      return;
+    }
+    const revision = ++wallpaperRevision;
+    try {
+      if (file) {
+        const url = URL.createObjectURL(file);
+        try {
+          const image = new Image();
+          image.src = url;
+          await image.decode();
+        } finally { URL.revokeObjectURL(url); }
+        if (revision !== wallpaperRevision || contact !== activeContactId) return;
+      }
+      await wallpaperRecord(contact, file ? 'put' : 'delete', file);
+      if (revision === wallpaperRevision && contact === activeContactId) displayWallpaper(file);
+    } catch {
+      if (revision === wallpaperRevision) wallpaperStatus.textContent = 'No se pudo guardar el fondo. Prueba con otra imagen.';
+    }
+  }
+
+  wallpaperFile.addEventListener('change', () => {
+    const file = wallpaperFile.files[0];
+    wallpaperFile.value = '';
+    if (file) changeWallpaper(file);
+  });
+  removeWallpaper.addEventListener('click', () => changeWallpaper(null));
+
   const chatSizes = { small: '12px', normal: '14px', large: '16px', xlarge: '18px' };
   const chatFamilies = { system: 'system-ui, sans-serif', arial: 'Arial, sans-serif', verdana: 'Verdana, sans-serif', trebuchet: '"Trebuchet MS", sans-serif', georgia: 'Georgia, serif' };
   const validColor = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : null;
@@ -248,7 +341,7 @@
     const legacyText = saved.customTextColor || saved.textColor?.toLowerCase?.() !== '#f2f3f5'
       ? validColor(saved.textColor) : null;
     return {
-      style: validStyle(bubble ? bubble.style : saved.style),
+      name: validColor(bubble?.name),
       text: bubble ? validColor(bubble.text) : legacyText,
       fill: validColor(bubble?.fill),
       outline: validColor(bubble?.outline),
@@ -261,17 +354,19 @@
     return {
       fontSize: Object.hasOwn(chatSizes, saved.fontSize) ? saved.fontSize : 'normal',
       fontFamily: Object.hasOwn(chatFamilies, saved.fontFamily) ? saved.fontFamily : 'system',
+      showAvatars: saved.showAvatars !== false,
+      style: validStyle(saved.style ?? saved.own?.style ?? saved.peer?.style),
       background: validColor(saved.background),
       own: bubbleSettings(saved, 'own'),
       peer: bubbleSettings(saved, 'peer'),
     };
   }
 
-  function setBubbleAppearance(group, bubble) {
-    group.dataset.style = bubble.style;
+  function setBubbleAppearance(group, bubble, style) {
+    group.dataset.style = style;
     if (bubble.border === 'auto') delete group.dataset.border;
     else group.dataset.border = bubble.border;
-    for (const key of ['text', 'fill', 'outline', 'border']) {
+    for (const key of ['name', 'text', 'fill', 'outline', 'border']) {
       const value = bubble[key];
       if (value && value !== 'auto') group.style.setProperty('--bubble-' + key, value);
       else group.style.removeProperty('--bubble-' + key);
@@ -292,12 +387,17 @@
   let currentDmAppearance;
   function applyDmChatSettings() {
     const settings = currentDmAppearance = getDmChatSettings();
+    const avatarOption = chatDialog.querySelector('[data-dm-field="showAvatars"]');
+    avatarOption.disabled = settings.style === 'compact';
+    avatarOption.checked = !avatarOption.disabled && settings.showAvatars;
+    chatDialog.querySelector('.dm-avatar-note').hidden = !avatarOption.disabled;
     for (const surface of [dmChat, chatDialog]) {
+      surface.toggleAttribute('data-hide-avatars', !avatarOption.checked);
       surface.style.setProperty('--dm-chat-font-size', chatSizes[settings.fontSize]);
       surface.style.setProperty('--dm-chat-font-family', chatFamilies[settings.fontFamily]);
       surface.style.setProperty('--dm-background', settings.background || 'var(--app-bg)');
     }
-    for (const [choices, selected] of [[dmChatFontSizeChoices, settings.fontSize], [dmChatFontFamilyChoices, settings.fontFamily]]) {
+    for (const [choices, selected] of [[chatDialog.querySelectorAll('[name="dm-chat-style"]'), settings.style], [dmChatFontSizeChoices, settings.fontSize], [dmChatFontFamilyChoices, settings.fontFamily]]) {
       for (const input of choices) {
         input.checked = input.value === selected;
         input.closest('.chat-choice').classList.toggle('is-selected', input.checked);
@@ -308,12 +408,16 @@
     for (const editor of bubbleEditors) {
       const bubble = settings[editor.dataset.dmSide];
       const preview = editor.querySelector('.dm-message-group');
-      setBubbleAppearance(preview, bubble);
-      const shellColor = getComputedStyle(bubble.style === 'compact' ? preview.firstElementChild : preview);
+      const author = messageIdentity(editor.dataset.dmSide);
+      preview.querySelector('.message-meta strong').textContent = author.name;
+      fillMessageAvatar(preview.querySelector('.message-avatar'), author.name, author.src);
+      setBubbleAppearance(preview, bubble, settings.style);
+      const shellColor = getComputedStyle(settings.style === 'compact' ? preview.firstElementChild : preview);
       const colors = {
+        name: getComputedStyle(preview.querySelector('.message-meta strong')).color,
         text: getComputedStyle(preview.querySelector('p')).color,
         fill: shellColor.backgroundColor,
-        outline: bubble.outline || (bubble.style === 'classic' ? shellColor.borderBottomColor : shellColor.borderLeftColor),
+        outline: bubble.outline || (settings.style === 'classic' ? shellColor.borderBottomColor : shellColor.borderLeftColor),
       };
       for (const input of editor.querySelectorAll('[data-dm-field]')) {
         const key = input.dataset.dmField;
@@ -325,7 +429,7 @@
       }
     }
     for (const group of dmChat.querySelectorAll('.dm-message-group')) {
-      setBubbleAppearance(group, settings[group.dataset.side]);
+      setBubbleAppearance(group, settings[group.dataset.side], settings.style);
     }
   }
 
@@ -433,10 +537,12 @@
     if (side && field) {
       settings[side][field] = input.value;
       if (field === 'outline' && (settings[side].border === 'none' ||
-          (settings[side].border === 'auto' && settings[side].style === 'compact'))) {
+          (settings[side].border === 'auto' && settings.style === 'compact'))) {
         settings[side].border = 'solid';
       }
-    } else if (field === 'background') settings.background = input.value;
+    } else if (field === 'style') settings.style = input.value;
+    else if (field === 'showAvatars') settings.showAvatars = input.checked;
+    else if (field === 'background') settings.background = input.value;
     else if (input.name === 'dm-chat-font-family') settings.fontFamily = input.value;
     else if (input.name === 'dm-chat-font-size') settings.fontSize = input.value;
     else return;
@@ -477,10 +583,58 @@
       codeHelp.focus();
     }
   });
+  const roster = document.querySelector('#friend-roster');
+  const results = friendView.querySelector('.friend-results');
+  let showAllFriends = false;
+  function renderRoster() {
+    const groups = {online: 'En línea', away: 'Ausentes', busy: 'No molestar'};
+    if (showAllFriends) groups.offline = 'Desconectados';
+    const list = document.createDocumentFragment();
+    for (const [status, label] of Object.entries(groups)) {
+      const members = [...dmContacts.values()].filter(profile => profile.status === status)
+        .sort((a, b) => a.username.localeCompare(b.username, 'es'));
+      if (!members.length) continue;
+      const heading = document.createElement('h2');
+      heading.textContent = label + ' · ' + members.length;
+      list.append(heading);
+      for (const profile of members) {
+        const row = document.querySelector('#roster-contact').content.firstElementChild.cloneNode(true);
+        row.dataset.rosterId = profile.id;
+        row.setAttribute('aria-label', 'Abrir chat con ' + profile.username);
+        row.querySelector('img').src = profile.avatar;
+        row.querySelector('.presence-dot').classList.add(status);
+        row.querySelector('strong').textContent = profile.username;
+        row.querySelector('small').textContent = status === 'offline' ? 'Desconectado' : profile.statusLabel;
+        list.append(row);
+      }
+    }
+    if (!list.childElementCount) {
+      const empty = document.createElement('p');
+      empty.textContent = dmContacts.size ? 'Ahora mismo no hay amigos activos.' : 'Busca a alguien por su nombre para añadir tu primer amigo.';
+      list.append(empty);
+    }
+    roster.replaceChildren(list);
+  }
+  roster.addEventListener('click', event => {
+    const id = event.target.closest('[data-roster-id]')?.dataset.rosterId;
+    const contact = id && dmList.querySelector('[data-contact-id="account-' + CSS.escape(id) + '"]');
+    if (contact) selectContact(contact);
+  });
+  for (const filter of friendView.querySelectorAll('[data-roster-filter]')) {
+    filter.addEventListener('click', () => {
+      showAllFriends = filter.dataset.rosterFilter === 'all';
+      for (const button of friendView.querySelectorAll('[data-roster-filter]')) button.setAttribute('aria-pressed', String(button === filter));
+      friendQuery.value = '';
+      renderRoster();
+      filterFriends();
+    });
+  }
   let searchRevision = 0;
   async function filterFriends() {
     const revision = ++searchRevision;
     const query = friendQuery.value.trim().toLocaleLowerCase('es');
+    roster.hidden = Boolean(query);
+    results.hidden = !query;
     const tagged = query.includes('#');
     let matchedId = null;
     if (tagged) {
@@ -510,31 +664,56 @@
       card.hidden = !query || !matches;
       if (!card.hidden) count++;
     }
-    feedback.textContent = query ? (count ? '' : 'No se encontraron usuarios.') : 'Escribe un nombre para buscar.';
+    feedback.textContent = query ? (count ? 'Resultados · ' + count : 'No se encontraron usuarios.') : '';
   }
   friendsToggle.addEventListener('click', () => {
     setView('friends');
+    friendQuery.value = '';
     filterFriends();
     friendView.dispatchEvent(new Event('home-open'));
   });
   friendQuery.addEventListener('input', filterFriends);
-  friendView.addEventListener('click', async event => {
+  const inviteDialog = document.querySelector('#friend-invite-dialog');
+  const inviteForm = document.querySelector('#friend-invite-form');
+  const inviteCode = document.querySelector('#invite-code');
+  const inviteError = document.querySelector('#invite-error');
+  const inviteSubmit = inviteForm.querySelector('[type="submit"]');
+  let inviteTarget;
+  friendView.addEventListener('click', event => {
     const button = event.target.closest('[data-request-to]');
     if (!button || button.disabled) return;
-    button.disabled = true;
+    inviteTarget = button;
+    document.querySelector('#invite-name').textContent = button.closest('[data-name]').dataset.name;
+    inviteError.textContent = '';
+    inviteForm.reset();
+    inviteDialog.showModal();
+    inviteCode.focus();
+  });
+  document.querySelector('#invite-cancel').addEventListener('click', () => inviteDialog.close());
+  inviteDialog.addEventListener('close', () => { inviteForm.reset(); inviteTarget = null; });
+  inviteForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = inviteTarget;
+    if (!button || inviteSubmit.disabled) return;
+    inviteSubmit.disabled = true;
+    inviteError.textContent = '';
     try {
       const response = await fetch('friend-request.php', {
         method: 'POST',
-        body: new URLSearchParams({target: button.dataset.requestTo, csrf: document.querySelector('#csrf-token').value})
+        body: new URLSearchParams({target: button.dataset.requestTo, code: inviteCode.value, csrf: document.querySelector('#csrf-token').value})
       });
-      if (!response.ok) throw new Error();
+      if (!response.ok) throw new Error(response.status === 422 ? 'El código no coincide. Pídele a esa persona que lo compruebe.' : response.status === 429 ? 'Demasiados intentos. Espera un minuto.' : 'No se pudo enviar la solicitud.');
       const result = await response.json();
+      button.disabled = true;
       button.textContent = result.friends ? 'Amigos' : result.incoming ? 'Solicitud recibida' : 'Solicitud enviada';
-      if (result.incoming) button.closest('article').dataset.incoming = '1';
-    } catch {
-      button.disabled = false;
-      feedback.textContent = 'No se pudo enviar la solicitud. Vuelve a intentarlo.';
-    }
+      if (button === inviteTarget) inviteDialog.close();
+      showToast(button.textContent);
+    } catch (error) {
+      if (inviteTarget === button) {
+        inviteError.textContent = error.message;
+        inviteCode.select();
+      }
+    } finally { inviteSubmit.disabled = false; }
   });
 
   function setView(view) {
@@ -618,7 +797,6 @@
 
   const dmExamples = JSON.parse(document.querySelector('#dm-examples').textContent);
   const dmTime = new Intl.DateTimeFormat('es-ES', {hour: '2-digit', minute: '2-digit'});
-  const sentByContact = new Map();
   const minute = 60_000;
   const readKeyPrefix = 'corebite.dm-read.' + dmList.dataset.accountId + '.';
   const readThrough = new Map();
@@ -636,11 +814,9 @@
     const id = button.dataset.contactId;
     const history = dmExamples[id] || [];
     const last = history.at(-1);
-    const sent = sentByContact.get(id)?.at(-1);
-    const sentIsLatest = sent && (!last || sent[3] >= last.sentAt);
-    button.dataset.lastMessageAt = String(sentIsLatest ? sent[3] : last?.sentAt ?? -1);
+    button.dataset.lastMessageAt = String(last?.sentAt ?? -1);
     const preview = button.querySelector('.dm-preview');
-    preview.textContent = sentIsLatest ? 'Tú: ' + sent[1] : last ? (last.own ? 'Tú: ' : '') + last.text : 'Sin mensajes';
+    preview.textContent = last ? (last.own ? 'Tú: ' : '') + last.text : 'Sin mensajes';
     preview.title = preview.textContent;
     const since = readTime(id);
     const count = history.filter(message => !message.own && message.sentAt > since).length;
@@ -679,18 +855,50 @@
     if (button) updateDmSummary(button);
   });
 
-  function appendPrivateMessage(author, text, time, sentAt) {
+  function messageIdentity(side) {
+    if (side === 'own') {
+      const photo = userStatusTrigger.querySelector('[data-avatar-image]:not([hidden])');
+      return {name: document.querySelector('.user-summary strong').textContent.trim(), src: photo?.getAttribute('src')};
+    }
+    const contact = dmContacts.get(activeContactId);
+    return {name: contact?.username || 'Contacto', src: contact?.hasCustomAvatar ? contact.avatar : null};
+  }
+
+  function fillMessageAvatar(avatar, name, src) {
+    if (src) {
+      if (avatar.firstElementChild?.getAttribute('src') === src) return;
+      const image = document.createElement('img');
+      image.alt = '';
+      image.dataset.avatarImage = '';
+      image.src = src;
+      image.addEventListener('error', () => { if (image.parentElement === avatar) avatar.textContent = name.slice(0, 1).toUpperCase(); }, {once: true});
+      avatar.replaceChildren(image);
+    } else {
+      avatar.textContent = name.slice(0, 1).toUpperCase();
+    }
+  }
+
+  function makeMessageRow(authorName, text, sentAt, avatarSrc) {
     const row = document.createElement('article'); row.className = 'message';
     const avatar = document.createElement('div'); avatar.className = 'user-avatar message-avatar';
-    const authorName = author === 'me' ? document.querySelector('.user-summary strong').textContent.trim() : author;
-    avatar.textContent = author === 'me' ? authorName.slice(0, 1).toUpperCase() : author.slice(0, 1);
+    avatar.setAttribute('aria-hidden', 'true');
+    fillMessageAvatar(avatar, authorName, avatarSrc);
     const content = document.createElement('div'); content.className = 'message-body';
     const meta = document.createElement('div'); meta.className = 'message-meta';
     const name = document.createElement('strong'); name.textContent = authorName;
-    const timestamp = document.createElement('time'); timestamp.textContent = time;
+    const timestamp = document.createElement('time'); timestamp.textContent = dmTime.format(sentAt);
+    timestamp.dateTime = new Date(sentAt).toISOString();
     const message = document.createElement('p'); message.textContent = text;
     meta.append(name, timestamp); content.append(meta, message); row.append(avatar, content);
+    return row;
+  }
+
+  function appendPrivateMessage(message, identity) {
+    const {own, text, sentAt} = message;
+    const author = own ? 'own' : 'peer';
+    const row = makeMessageRow(identity.name, text, sentAt, identity.src);
     const list = document.querySelector('#dm-message-list');
+    const day = startMessageDay(list, sentAt);
     let card = list.lastElementChild;
     const canJoin = Number.isFinite(sentAt) && card?.dataset.author === author
       && sentAt >= Number(card.dataset.lastAt)
@@ -700,8 +908,9 @@
       card = document.createElement('div');
       card.className = 'dm-message-group';
       card.dataset.author = author;
-      card.dataset.side = author === 'me' ? 'own' : 'peer';
-      setBubbleAppearance(card, currentDmAppearance[card.dataset.side]);
+      card.dataset.side = author;
+      card.dataset.day = day;
+      setBubbleAppearance(card, currentDmAppearance[card.dataset.side], currentDmAppearance.style);
       if (Number.isFinite(sentAt)) card.dataset.firstAt = String(sentAt);
       list.append(card);
     }
@@ -719,7 +928,9 @@
     const name = contactProfile.username;
     const statusKey = contactProfile.status;
     const status = contactProfile.statusLabel;
+    if (activeContactId !== button.dataset.contactId) document.querySelector('#dm-message-input').value = '';
     activeContactId = button.dataset.contactId;
+    loadWallpaper(activeContactId);
     dmChatSettingsContact.textContent = name;
     applyDmChatSettings();
     document.querySelector('#dm-overview-name').textContent = name;
@@ -742,14 +953,10 @@
     requestAnimationFrame(markVisibleDmRead);
   }
   function renderDmMessages() {
-    const name = dmContacts.get(activeContactId).username;
-    const messages = (dmExamples[activeContactId] || []).map(message => [
-      message.own ? 'me' : name, message.text, dmTime.format(message.sentAt), message.sentAt
-    ]);
-    messages.push(...(sentByContact.get(activeContactId) || []));
-    messages.sort((a, b) => a[3] - b[3]);
+    const own = messageIdentity('own');
+    const peer = messageIdentity('peer');
     document.querySelector('#dm-message-list').replaceChildren();
-    for (const args of messages) appendPrivateMessage(...args);
+    for (const message of dmExamples[activeContactId] || []) appendPrivateMessage(message, message.own ? own : peer);
   }
 
   const dmSearch = document.querySelector('#dm-search');
@@ -768,14 +975,15 @@
   function updateDmContacts(profiles, histories = {}) {
     const snapshot = JSON.stringify(profiles);
     if (snapshot === lastContactsSnapshot && !Object.keys(histories).length) return;
-    Object.assign(dmExamples, histories);
+    for (const [id, history] of Object.entries(histories)) {
+      if (history.length >= (dmExamples[id]?.length || 0)) dmExamples[id] = history;
+    }
     lastContactsSnapshot = snapshot;
     const allowed = new Set(profiles.map(profile => 'account-' + profile.id));
     for (const id of dmContacts.keys()) {
       if (allowed.has(id)) continue;
       dmContacts.delete(id);
       delete dmExamples[id];
-      sentByContact.delete(id);
       dmList.querySelector(`[data-contact-id="${CSS.escape(id)}"]`)?.remove();
       if (id === activeContactId) {
         activeContactId = null;
@@ -807,6 +1015,7 @@
     }
     sortDmContacts();
     filterDmContacts();
+    renderRoster();
     if (activeContactId && histories[activeContactId]) {
       renderDmMessages();
       dmMessageSearch.dispatchEvent(new Event('input'));
@@ -825,32 +1034,132 @@
     document.querySelectorAll('#dm-message-list .message').forEach(row => {
       row.hidden = query !== '' && !row.textContent.toLocaleLowerCase('es').includes(query);
     });
+    const visibleDays = new Set([...document.querySelectorAll('#dm-message-list .message:not([hidden])')].map(row => row.parentElement.dataset.day));
+    document.querySelectorAll('#dm-message-list .message-day').forEach(divider => { divider.hidden = !visibleDays.has(divider.dataset.day); });
   });
   dmConversationJump.addEventListener('click', () => {
     document.querySelector('#dm-message-scroll').scrollTop = document.querySelector('#dm-message-scroll').scrollHeight;
     document.querySelector('#dm-message-input').focus();
   });
 
-  document.querySelector('#dm-message-form').addEventListener('submit', event => {
-    event.preventDefault();
-    const input = document.querySelector('#dm-message-input'); const text = input.value.trim();
-    if (!text || dmChat.hidden || !dmContacts.has(activeContactId)) return;
-    const sentAt = Date.now();
-    const args = ['me', text, dmTime.format(sentAt), sentAt];
-    if (!sentByContact.has(activeContactId)) sentByContact.set(activeContactId, []);
-    sentByContact.get(activeContactId).push(args);
-    updateDmSummary(dmList.querySelector('.active'));
+  const dayFormat = new Intl.DateTimeFormat('es-ES', {day:'2-digit', month:'2-digit', year:'numeric'});
+
+  function startMessageDay(list, sentAt) {
+    const date = new Date(sentAt);
+    const day = dayFormat.format(date);
+    if (list.lastElementChild?.dataset.day !== day) {
+      const separator = document.createElement('div');
+      separator.className = 'message-day';
+      separator.dataset.day = day;
+      const label = document.createElement('time');
+      label.dateTime = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+      label.textContent = day;
+      separator.append(label);
+      list.append(separator);
+    }
+    return day;
+  }
+
+  async function chatRequest(params) {
+    const response = await fetch('chat-history.php', {
+      method:'POST', body:new URLSearchParams({csrf:document.querySelector('#csrf-token').value, ...params})
+    });
+    if (!response.ok) throw new Error('No se pudo acceder al historial.');
+    return response.json();
+  }
+
+  const pendingSends = new Set();
+  const retries = new Map();
+  function bindMessageForm(formId, getTarget, onSaved) {
+    const form = document.getElementById(formId);
+    const input = form.elements.message;
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const target = getTarget();
+      const text = input.value.trim();
+      if (!target || !text) return;
+      const key = JSON.stringify(target);
+      if (pendingSends.has(key)) return;
+      pendingSends.add(key);
+      const retry = retries.get(key);
+      const id = retry?.text === text ? retry.id : Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
+      retries.set(key, {text, id});
+      try {
+        const {message} = await chatRequest({...target, action:'send', text, id, zone:Intl.DateTimeFormat().resolvedOptions().timeZone});
+        retries.delete(key);
+        if (JSON.stringify(getTarget()) === key && input.value.trim() === text) input.value = '';
+        onSaved(target, message);
+      } catch {
+        showToast('No se pudo confirmar el envío. Vuelve a intentarlo.');
+      } finally {
+        pendingSends.delete(key);
+      }
+    });
+  }
+
+  const channelList = document.querySelector('#message-list');
+  const channelTarget = () => ({
+    kind:'channel', server:document.querySelector('.server-icon.selected').dataset.server,
+    channel:document.querySelector('.channel-link.active').dataset.channel
+  });
+  let channelVersion = 0;
+  let channelKey = '';
+  async function loadChannel() {
+    const target = channelTarget();
+    const key = JSON.stringify(target);
+    const version = ++channelVersion;
+    if (key !== channelKey) {
+      channelList.replaceChildren();
+      document.querySelector('#message-input').value = '';
+      channelKey = key;
+    }
+    document.querySelector('#sample-channel-messages').hidden = target.server !== 'Corebite' || target.channel !== 'general';
+    try {
+      const {messages} = await chatRequest({...target, action:'list'});
+      if (version !== channelVersion) return;
+      channelList.replaceChildren();
+      for (const message of messages) renderChannelMessage(message);
+      const scroll = document.querySelector('#message-scroll');
+      scroll.scrollTop = scroll.scrollHeight;
+    } catch {
+      if (version === channelVersion) showToast('No se pudo cargar el historial del canal.');
+    }
+  }
+
+  function renderChannelMessage(message) {
+    const day = startMessageDay(channelList, message.sentAt);
+    const author = document.querySelector('.user-summary strong').textContent.trim();
+    const row = makeMessageRow(author, message.text, message.sentAt);
+    row.dataset.day = day;
+    channelList.append(row);
+  }
+
+  bindMessageForm('dm-message-form', () => !dmChat.hidden && dmContacts.has(activeContactId)
+    ? {kind:'dm', friend:activeContactId.slice('account-'.length)} : null, (target, message) => {
+    const id = 'account-' + target.friend;
+    if (!dmContacts.has(id)) return;
+    const history = dmExamples[id] ||= [];
+    if (!history.some(item => item.id === message.id && item.own)) {
+      history.push({...message, own:true});
+      history.sort((a,b) => a.sentAt - b.sentAt);
+    }
+    updateDmSummary(dmList.querySelector('[data-contact-id="' + CSS.escape(id) + '"]'));
     sortDmContacts();
-    appendPrivateMessage(...args);
-    dmMessageSearch.dispatchEvent(new Event('input'));
-    input.value = '';
-    document.querySelector('#dm-message-scroll').scrollTop = document.querySelector('#dm-message-scroll').scrollHeight;
-    showToast('Mensaje de muestra: todavía no se ha enviado ni guardado.');
+    if (activeContactId === id) {
+      renderDmMessages();
+      dmMessageSearch.dispatchEvent(new Event('input'));
+      const scroll = document.querySelector('#dm-message-scroll');
+      scroll.scrollTop = scroll.scrollHeight;
+    }
+  });
+  bindMessageForm('message-form', channelTarget, target => {
+    if (JSON.stringify(target) === channelKey) loadChannel();
   });
 
   document.querySelectorAll('.channel-link').forEach(button => button.addEventListener('click', () => {
     document.querySelectorAll('.channel-link').forEach(item => item.classList.remove('active'));
     button.classList.add('active');
+    loadChannel();
     const name = button.dataset.label;
     document.querySelector('#current-channel-name').textContent = name;
     document.querySelector('#welcome-channel').textContent = name;
@@ -864,27 +1173,10 @@
     document.querySelectorAll('.server-icon').forEach(item => item.classList.remove('selected'));
     button.classList.add('selected');
     document.querySelector('#server-name').textContent = button.dataset.server;
-    showToast('Los canales y mensajes de este servidor de muestra no son definitivos.');
+    loadChannel();
   }));
   document.querySelectorAll('[data-toast]').forEach(button => button.addEventListener('click', () => showToast(button.dataset.toast)));
 
-  document.querySelector('#message-form').addEventListener('submit', event => {
-    event.preventDefault();
-    const input = document.querySelector('#message-input');
-    const text = input.value.trim();
-    if (!text) return;
-    const row = document.createElement('article'); row.className = 'message';
-    const avatar = document.createElement('div'); avatar.className = 'user-avatar message-avatar'; avatar.textContent = document.querySelector('.user-summary strong').textContent.trim().slice(0, 1).toUpperCase();
-    const content = document.createElement('div'); content.className = 'message-body';
-    const meta = document.createElement('div'); meta.className = 'message-meta';
-    const name = document.createElement('strong'); name.textContent = document.querySelector('.user-summary strong').textContent.trim();
-    const time = document.createElement('time'); time.textContent = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' }).format(new Date());
-    const message = document.createElement('p'); message.textContent = text;
-    meta.append(name, time); content.append(meta, message); row.append(avatar, content);
-    document.querySelector('#message-list').append(row); input.value = '';
-    document.querySelector('#message-scroll').scrollTop = document.querySelector('#message-scroll').scrollHeight;
-    showToast('Mensaje de muestra: todavía no se ha enviado a otros usuarios.');
-  });
   setView('friends');
   filterFriends();
 })();

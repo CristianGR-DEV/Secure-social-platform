@@ -30,16 +30,8 @@ $publicMembers = with_accounts(static function (array &$accounts) use ($account,
     return $members;
 });
 $dmFriends = array_values(array_filter($publicMembers, static fn($member) => $member['isFriend'] && $member['id'] !== $account['id']));
-$servers = [
-    ['name' => 'Corebite', 'badge' => 'C'],
-    ['name' => 'Comunidad', 'badge' => 'C'],
-    ['name' => 'Gaming', 'badge' => 'G'],
-];
-$channels = [
-    'INFORMACIÓN' => [['rules', 'Reglas'], ['news', 'Novedades']],
-    'GENERAL' => [['general', 'general'], ['memes', 'memes'], ['media', 'imágenes-y-vídeos']],
-    'VOZ' => [['voice-general', 'Voz general'], ['gaming-room', 'Partida en grupo']],
-];
+$servers = workspace_servers();
+$channels = workspace_channels();
 $messages = [
     ['name' => 'Luna', 'initial' => 'L', 'color' => 'lavender', 'time' => '10:42', 'text' => '¡Bienvenidos al servidor! Este es el canal general para charlar y compartir ideas.'],
     ['name' => 'Marcos', 'initial' => 'M', 'color' => 'mint', 'time' => '10:46', 'text' => '¡Qué bien tener un espacio para la comunidad!'],
@@ -55,8 +47,9 @@ $messages = [
     <title>Chat | Corebite</title>
     <link rel="icon" href="../Media/SVG/corebite-mark.svg?v=20261112" type="image/svg+xml">
     <link rel="stylesheet" href="../Media/CSS/estilo.css?v=20261113-scrollbars1">
-    <link rel="stylesheet" href="../Media/CSS/workspace.css?v=chat-panel3">
-    <script src="../Media/JS/workspace.js?v=dm-bubbles2" defer></script>
+    <link rel="stylesheet" href="../Media/CSS/workspace.css?v=chat-avatar-name1">
+    <script src="../Media/JS/workspace.js?v=chat-avatar-name1" defer></script>
+    <script src="../Media/JS/ascii-background.js?v=friends-directory1" defer></script>
     <script src="../Media/JS/home-folders.js?v=dm-bubbles2" defer></script>
     <link rel="stylesheet" href="../Media/CSS/site-cursor.css?v=20261112-cursor2">
     <link rel="stylesheet" href="../Media/CSS/design-system.css?v=20261113-design10">
@@ -106,7 +99,7 @@ $messages = [
                 <script type="application/json" id="dm-examples"><?= json_encode($dmExamples, JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?></script>
                 <script type="application/json" id="dm-friends"><?= json_encode($dmFriends, JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?></script>
                 <p class="dm-empty" id="dm-empty" hidden></p>
-                <div class="dm-prototype-note">Los mensajes privados siguen en vista previa.</div>
+                <div class="dm-prototype-note">Solo tus amigos pueden enviarte mensajes privados.</div>
             </section>
             <div class="user-panel" id="user-panel">
                 <input type="hidden" id="csrf-token" value="<?= $csrf ?>">
@@ -127,8 +120,8 @@ $messages = [
 
         <section class="chat-main friends-view" id="friends-view" aria-label="Inicio de Corebite" hidden>
             <nav class="folder-tabs" aria-label="Secciones de inicio">
-                <button type="button" data-folder="servers">Servidores públicos</button>
                 <button type="button" data-folder="people" aria-current="page">Buscar amigos</button>
+                <button type="button" data-folder="servers">Servidores públicos</button>
                 <button type="button" data-folder="inbox">Notificaciones</button>
             </nav>
             <section class="folder-content" data-folder-panel="servers" hidden>
@@ -145,25 +138,41 @@ $messages = [
                 <h2>Notificaciones</h2><div id="home-inbox"></div><p role="status" id="inbox-feedback"></p>
             </section>
             <section class="folder-content" data-folder-panel="people">
-            <h1 id="friends-title">Buscar amigos</h1>
-
-            <label for="friend-query">Nombre de usuario o nombre#código</label>
+            <canvas class="friends-ascii" data-ascii-background="friends" aria-hidden="true"></canvas>
+            <div class="people-toolbar">
+                <h1 id="friends-title"><span class="svg-icon icon-users" aria-hidden="true"></span> Amigos</h1>
+                <div role="group" aria-label="Filtrar amistades">
+                    <button type="button" data-roster-filter="active" aria-pressed="true">Activos</button>
+                    <button type="button" data-roster-filter="all" aria-pressed="false">Todos</button>
+                </div>
+            </div>
+            <label class="visually-hidden" for="friend-query">Buscar usuarios por nombre</label>
             <div class="friend-query-row">
-                <input type="search" id="friend-query" placeholder="Nombre o nombre#código" maxlength="40" autocomplete="off">
+                <input type="search" id="friend-query" placeholder="Buscar usuarios por nombre" maxlength="40" autocomplete="off">
                 <button id="friend-code-help" type="button" aria-label="Dónde ver mi código de amistad" aria-controls="friend-code-tip" aria-expanded="false"></button>
                 <p id="friend-code-tip" hidden>Para ver tu código, abre <strong>Ajustes de cuenta → Mi perfil</strong> y pulsa <strong>Mostrar datos de la cuenta</strong>.</p>
             </div>
             <p id="friend-feedback" role="status"></p>
-            <div class="friend-results">
+            <div class="people-list-area">
+            <section id="friend-roster" aria-label="Mis amigos"></section>
+            <template id="roster-contact">
+                <button type="button" class="roster-row">
+                    <span class="roster-avatar"><img alt="" width="40" height="40"><i class="presence-dot"></i></span>
+                    <span class="roster-copy"><strong></strong><small></small></span>
+                    <span class="svg-icon icon-messages" aria-hidden="true"></span>
+                </button>
+            </template>
+            <div class="friend-results" hidden>
                 <?php foreach ($publicMembers as $member): if ($member['id'] === $account['id']) continue;
                     $incoming = in_array($member['id'], $account['friend_requests'] ?? [], true);
                 ?>
                     <article class="friend-result" data-name="<?= h($member['username']) ?>" data-incoming="<?= $incoming ? '1' : '0' ?>" hidden>
                         <img src="<?= h($member['avatar']) ?>" width="40" height="40" alt="">
                         <div><strong><?= h($member['username']) ?></strong></div>
-                        <button type="button" data-request-to="<?= h($member['id']) ?>" <?= $member['requested'] || $incoming ? 'disabled' : '' ?>><?= $incoming ? 'Solicitud recibida' : ($member['requested'] ? 'Solicitud enviada' : 'Enviar solicitud de amistad') ?></button>
+                        <button type="button" data-request-to="<?= h($member['id']) ?>" <?= $member['isFriend'] || $member['requested'] || $incoming ? 'disabled' : '' ?>><?= $member['isFriend'] ? 'Amigos' : ($incoming ? 'Solicitud recibida' : ($member['requested'] ? 'Solicitud enviada' : 'Enviar solicitud de amistad')) ?></button>
                     </article>
                 <?php endforeach; ?>
+            </div>
             </div>
         </section>
         </section>
@@ -174,11 +183,12 @@ $messages = [
             </header>
             <section class="message-scroll" id="message-scroll" aria-label="Mensajes del canal">
                 <div class="channel-welcome"><div class="welcome-symbol"><span class="svg-icon icon-hash" aria-hidden="true"></span></div><h1 data-ascii-reveal>Te damos la bienvenida a <span id="welcome-channel">general</span></h1><p>Este es el comienzo de este canal.</p></div>
-                <div class="message-list" id="message-list">
+                <div id="sample-channel-messages"><p class="prototype-hint">Mensajes de ejemplo</p><div class="message-list">
                     <?php foreach ($messages as $message): ?>
                         <article class="message"><div class="user-avatar message-avatar <?= h($message['color']) ?>"><?= h($message['initial']) ?></div><div class="message-body"><div class="message-meta"><strong><?= h($message['name']) ?></strong><time><?= h($message['time']) ?></time></div><p><?= h($message['text']) ?></p></div></article>
                     <?php endforeach; ?>
-                </div>
+                </div></div>
+                <div class="message-list" id="message-list"></div>
             </section>
             <form class="message-composer" id="message-form">
                 <button class="icon-button attach-button" type="button" data-toast="Los archivos adjuntos estarán disponibles más adelante" aria-label="Adjuntar archivo"><span class="svg-icon icon-plus" aria-hidden="true"></span></button>
@@ -186,7 +196,7 @@ $messages = [
                 <input id="message-input" name="message" autocomplete="off" maxlength="1000" placeholder="Enviar mensaje a #general" required>
                 <button class="send-button" type="submit" aria-label="Enviar mensaje" title="Enviar"><span class="svg-icon icon-send" aria-hidden="true"></span></button>
             </form>
-            <p class="prototype-hint" id="prototype-hint">Vista previa: los mensajes aún no se guardan en el servidor.</p>
+            <p class="prototype-hint" id="prototype-hint">Canal de muestra. El historial de este canal solo es visible para ti.</p>
         </main>
 
         <main class="chat-main dm-main" id="dm-chat" hidden>
@@ -215,7 +225,6 @@ $messages = [
                 <input id="dm-message-input" name="message" autocomplete="off" maxlength="1000" placeholder="Escribe un mensaje" required>
                 <button class="send-button" type="submit" aria-label="Enviar mensaje" title="Enviar"><span class="svg-icon icon-send" aria-hidden="true"></span></button>
             </form>
-            <p class="prototype-hint">Vista previa: estos mensajes no se envían ni se guardan.</p>
         </main>
 
         <aside class="member-sidebar" id="member-sidebar" aria-label="Miembros del servidor">
@@ -246,6 +255,16 @@ $messages = [
         <input id="dm-message-search" type="search" placeholder="Buscar en la conversación" autocomplete="off">
     </div>
 
+    <dialog id="friend-invite-dialog" aria-labelledby="invite-title">
+        <form id="friend-invite-form">
+            <h2 id="invite-title">Enviar solicitud de amistad</h2>
+            <p>Introduce el código de seis dígitos que te haya compartido <strong id="invite-name"></strong>.</p>
+            <label for="invite-code">Código de amistad</label>
+            <input id="invite-code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off" placeholder="000000">
+            <p id="invite-error" role="status"></p>
+            <div class="invite-actions"><button type="button" id="invite-cancel">Cancelar</button><button type="submit">Enviar solicitud</button></div>
+        </form>
+    </dialog>
     <dialog class="public-profile-dialog" id="public-profile-dialog" aria-labelledby="public-profile-name">
         <button class="dialog-close" type="button" id="public-profile-close" aria-label="Cerrar perfil"><span class="svg-icon icon-close" aria-hidden="true"></span></button>
         <div class="public-profile-identity"><img id="public-profile-avatar" src="../Media/IMG/default-avatar.png" alt=""><div><h2 id="public-profile-name"></h2><p id="public-profile-member-since">Miembro de Corebite</p></div></div>
@@ -253,7 +272,7 @@ $messages = [
         <section class="public-profile-section"><h3>Actividad reciente</h3><ul id="public-profile-activities"></ul></section>
     </dialog>
     <dialog class="account-dialog" id="account-settings-dialog" aria-labelledby="account-settings-title">
-        <button class="dialog-close settings-window-close" type="button" data-settings-close aria-label="Cerrar ajustes"><span class="dialog-close-glyph" aria-hidden="true">×</span></button>
+        <button class="dialog-close settings-window-close" type="button" data-settings-close aria-label="Cerrar ajustes"><span class="svg-icon icon-close" aria-hidden="true"></span></button>
         <span class="visually-hidden" id="account-settings-title">Ajustes de perfil</span>
         <header class="settings-profile-header">
             <div class="settings-profile-avatar"><img data-current-profile-photo src="<?= h($profileAvatarSrc) ?>" alt=""></div>
@@ -262,7 +281,8 @@ $messages = [
         <aside class="account-settings-nav" aria-label="Secciones de ajustes">
             <button class="settings-nav-button active" type="button" data-settings-tab="account"><span class="svg-icon icon-user" aria-hidden="true"></span> Mi perfil</button>
             <button class="settings-nav-button" type="button" data-settings-tab="security"><span class="svg-icon icon-shield" aria-hidden="true"></span> Seguridad</button>
-            <button class="settings-nav-button" type="button" data-settings-tab="personalization"><span class="svg-icon icon-palette" aria-hidden="true"></span> Personalización</button>
+            <button class="settings-nav-button" type="button" data-settings-tab="personalization"><span class="svg-icon icon-palette" aria-hidden="true"></span> Apariencia</button>
+            <button class="settings-nav-button" type="button" data-settings-tab="layout"><span class="svg-icon icon-panel" aria-hidden="true"></span> Distribución</button>
             <form action="auth.php" method="post" class="settings-logout-form"><input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="action" value="logout"><button class="settings-logout-button" type="submit"><span>Cerrar sesión</span><span class="svg-icon icon-logout" aria-hidden="true"></span></button></form>
         </aside>
         <div class="account-settings-content">
@@ -303,7 +323,7 @@ $messages = [
                 </form>
             </section>
             <section class="settings-panel" data-settings-panel="personalization" hidden>
-                <p class="dialog-eyebrow">Tu espacio, a tu manera</p><h2>Personalización</h2>
+                <p class="dialog-eyebrow">Tu espacio, a tu manera</p><h2>Apariencia</h2>
                 <h3 class="settings-section-heading">Colores</h3>
                 <fieldset class="theme-card-grid" aria-label="Paleta de color">
                     <legend class="visually-hidden">Selecciona un estilo de color</legend>
@@ -336,7 +356,22 @@ $messages = [
                         </div>
                     </div>
                 </fieldset>
-                <h3 class="settings-section-heading">Distribución de los menús</h3>
+                <?php foreach (require __DIR__ . '/theme-palettes.php' as $family => $palettes): ?>
+                    <fieldset class="theme-card-grid palette-family">
+                        <legend><?= h($family) ?></legend>
+                        <?php foreach ($palettes as $id => [$name, $bg, $panel, $accent, $ink]): ?>
+                            <label class="theme-card" data-theme-card>
+                                <input type="radio" name="theme-choice" value="<?= h($id) ?>">
+                                <span class="theme-preview" data-preset-preview style="--preview-bg:<?= h($bg) ?>;--preview-panel:<?= h($panel) ?>;--preview-accent:<?= h($accent) ?>;--preview-text:<?= h($ink) ?>" aria-hidden="true"><i></i><i></i><b></b></span>
+                                <strong><?= h($name) ?></strong>
+                            </label>
+                        <?php endforeach; ?>
+                    </fieldset>
+                <?php endforeach; ?>
+            </section>
+            <section class="settings-panel" data-settings-panel="layout" hidden>
+                <h2>Distribución</h2>
+                <h3 class="settings-section-heading">Posición de los menús</h3>
                 <fieldset class="settings-choice-group" aria-label="Posición del menú de canales">
                     <legend><span class="svg-icon icon-panel" aria-hidden="true"></span> Posición del menú de canales</legend>
                     <div class="layout-choice-grid">
@@ -404,25 +439,36 @@ $messages = [
         <div class="chat-settings-content">
             <fieldset class="chat-setting-section">
                 <legend>Fondo de la conversación</legend>
+                <div class="dm-wallpaper-controls">
+                    <label for="dm-wallpaper-file">Imagen o GIF</label>
+                    <input type="file" id="dm-wallpaper-file" accept="image/png,image/jpeg,image/webp,image/gif">
+                    <button class="dm-reset" id="dm-wallpaper-remove" type="button" hidden>Quitar imagen</button>
+                    <span id="dm-wallpaper-status" role="status"></span>
+                </div>
                 <div class="dm-background-controls">
                     <label class="dm-color-field">Color de fondo <input type="color" data-dm-field="background"></label>
                     <button class="dm-reset" type="button" data-dm-reset="background">Usar el tema</button>
                 </div>
             </fieldset>
-            <?php foreach (['own' => 'Mis mensajes', 'peer' => 'Mensajes de la otra persona'] as $side => $heading): ?>
-            <fieldset class="chat-setting-section" data-dm-side="<?= $side ?>">
-                <legend><?= $heading ?></legend>
+            <fieldset class="chat-setting-section">
+                <legend>Estilo de los mensajes</legend>
                 <div class="chat-choice-grid chat-style-choices" role="group" aria-label="Estilo del bocadillo">
                     <?php foreach (['classic' => 'Clásico', 'bubbles' => 'Tarjeta', 'compact' => 'Burbuja'] as $style => $label): ?>
                     <label class="chat-choice">
-                        <input type="radio" name="dm-style-<?= $side ?>" data-dm-field="style" value="<?= $style ?>">
+                        <input type="radio" name="dm-chat-style" data-dm-field="style" value="<?= $style ?>">
                         <span class="chat-style-preview" data-style-preview="<?= $style ?>" aria-hidden="true"><i></i><i></i></span>
                         <strong><?= $label ?></strong>
                     </label>
                     <?php endforeach; ?>
                 </div>
+                <label class="dm-avatar-option"><input type="checkbox" data-dm-field="showAvatars"> Mostrar el avatar en cada mensaje</label>
+                <small class="dm-avatar-note" hidden>El estilo Burbuja siempre oculta los avatares.</small>
+            </fieldset>
+            <?php foreach (['own' => 'Mis mensajes', 'peer' => 'Mensajes de la otra persona'] as $side => $heading): ?>
+            <fieldset class="chat-setting-section" data-dm-side="<?= $side ?>">
+                <legend><?= $heading ?></legend>
                 <div class="dm-color-fields">
-                    <?php foreach (['text' => 'Texto', 'fill' => 'Fondo del bocadillo', 'outline' => 'Color del borde'] as $field => $label): ?>
+                    <?php foreach (['name' => 'Color del nombre', 'text' => 'Texto y hora', 'fill' => 'Fondo del bocadillo', 'outline' => 'Color del borde'] as $field => $label): ?>
                     <label class="dm-color-field"><?= $label ?> <input type="color" data-dm-field="<?= $field ?>"></label>
                     <?php endforeach; ?>
                 </div>
@@ -433,7 +479,13 @@ $messages = [
                 </div>
                 <div class="dm-bubble-preview" aria-label="Vista previa">
                     <div class="dm-message-group" data-side="<?= $side ?>">
-                        <article class="message"><div class="message-body"><p><?= $side === 'own' ? 'Así se ven mis mensajes.' : 'Así se ven los mensajes que recibo.' ?></p></div></article>
+                        <article class="message">
+                            <div class="user-avatar message-avatar" aria-hidden="true"></div>
+                            <div class="message-body">
+                                <div class="message-meta"><strong></strong><time datetime="12:30">12:30</time></div>
+                                <p><?= $side === 'own' ? 'Así se ven mis mensajes.' : 'Así se ven los mensajes que recibo.' ?></p>
+                            </div>
+                        </article>
                     </div>
                 </div>
                 <button class="dm-reset" type="button" data-dm-reset="<?= $side ?>">Restablecer estos bocadillos</button>

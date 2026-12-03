@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/chat-storage.php';
 
 function corebite_render_error_page(int $code): never
 {
@@ -130,7 +131,7 @@ function with_accounts(callable $callback): mixed
     }
 }
 
-function dm_preview_history(array $account, array $friend): array
+function dm_preview_history(array $account, array $friend, ?array $days = null): array
 {
     $history = [];
     foreach ($account['dm_example_outbox'][$friend['id']] ?? [] as $message) {
@@ -138,6 +139,12 @@ function dm_preview_history(array $account, array $friend): array
     }
     foreach ($friend['dm_example_outbox'][$account['id']] ?? [] as $message) {
         $history[] = $message + ['own' => false];
+    }
+    $days ??= chat_days(chat_history_path('dm', $account['id'], $friend['id']));
+    foreach ($days as $messages) {
+        foreach ($messages as $message) {
+            $history[] = $message + ['own' => $message['sender'] === $account['id']];
+        }
     }
     usort($history, static fn($a, $b) => $a['sentAt'] <=> $b['sentAt']);
     return $history;

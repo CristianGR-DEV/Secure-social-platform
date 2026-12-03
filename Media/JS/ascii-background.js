@@ -6,6 +6,7 @@
   if (!context) return;
 
   const errorMode = canvas.dataset.asciiBackground === 'error';
+  const panel = canvas.dataset.asciiBackground === 'friends' ? canvas.parentElement : null;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const glyphs = errorMode ? ' .,:;+=*#@' : ' .:-=+*#@';
   const palette = ['#ac9bdb', '#8f83c8', '#586bd1', '#c3b1ed'];
@@ -24,8 +25,8 @@
 
   function resize() {
     const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-    width = document.documentElement.clientWidth || window.innerWidth;
-    height = getPageHeight();
+    width = panel ? panel.clientWidth : document.documentElement.clientWidth || window.innerWidth;
+    height = panel ? panel.clientHeight : getPageHeight();
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     canvas.style.width = `${width}px`;
@@ -71,13 +72,13 @@
   }
 
   function start() {
-    if (running || document.hidden) return;
+    if (running || document.hidden || !width || !height) return;
     running = true;
     requestAnimationFrame(draw);
   }
 
   function draw(timestamp) {
-    if (document.hidden || reducedMotion.matches) {
+    if (document.hidden || !width || !height || reducedMotion.matches) {
       running = false;
       if (reducedMotion.matches) drawFrame(0);
       return;
@@ -96,10 +97,11 @@
   });
   window.addEventListener('resize', resize, { passive: true });
   const pageSizeObserver = new ResizeObserver(() => {
+    if (panel) { resize(); return; }
     const pageHeight = getPageHeight();
     if (Math.abs(pageHeight - height) > 1) resize();
   });
-  pageSizeObserver.observe(document.body);
+  pageSizeObserver.observe(panel || document.body);
   reducedMotion.addEventListener?.('change', () => {
     if (reducedMotion.matches) {
       running = false;
