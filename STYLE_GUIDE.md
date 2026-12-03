@@ -40,7 +40,8 @@ Las variables heredadas `--color-primario`, `--color-terciario`, `--fondo-crista
 - **Tarjetas y diálogos:** degradado índigo oscuro, borde punteado lavanda y sombra amplia de baja opacidad.
 - **Footer:** fondo carbón con línea superior punteada, texto secundario y enlaces lavanda; columnas centradas y responsive.
 - **Iconos:** SVG monocromos de `Media/SVG/`, teñidos con `currentColor` cuando sea posible. Mantener tamaños consistentes y etiquetas accesibles.
-- **Ajustes de chat:** cabecera de perfil con degradado tenue; preferencias agrupadas con títulos y divisores punteados; usar tarjetas con muestras visuales para estilo, tamaño y tipografía, y reservar el control de color para la entrada de color nativa.
+- **Ajustes de chat.** La cabecera con degradado y la X roja permanecen visibles. Solo se desplaza el contenido bajo el banner. Las miniaturas reproducen las filas con avatar del estilo clásico, las tarjetas con acento lateral y las burbujas alternas. Los tamaños muestran «Hola» a 12, 14, 16 y 18 px con la medida escrita debajo.
+- Las tarjetas, los controles de borde, las muestras de color y los botones de restablecer usan la paleta activa y un foco de teclado visible. Una marca de verificación distingue la tarjeta elegida y el selector de color conserva su control nativo.
 
 ## Pantallas y temas
 
@@ -96,3 +97,5 @@ Las variables heredadas `--color-primario`, `--color-terciario`, `--fondo-crista
 - **2026-11-13:** aumenta el contraste y la densidad de caracteres del fondo ASCII en landing y acceso/registro; el canvas cubre la altura completa y se desplaza con el documento en lugar de permanecer fijo al viewport.
 - **2026-11-13:** corrige la capa y la proporción circular de los indicadores de presencia; añade al avatar propio un menú para elegir entre en línea, ausente, no molestar e invisible, guarda la preferencia en la cuenta y la muestra a otros miembros.
 - **2026-11-13:** unifica el diseño de las barras de desplazamiento con carril oscuro y deslizador fino en tonos de acento; corrige las fotos de avatar para que llenen el círculo sin deformarse, oculten la inicial cuando hay foto y no muestren un fondo morado detrás.
+
+- **2026-11-30:** cada chat privado permite elegir su fondo y configurar por separado los mensajes propios y recibidos. Cada lado tiene vista previa, estilo clásico, tarjeta o burbuja, colores de texto, relleno y borde, y borde automático, continuo, discontinuo o desactivado. Restablecer un lado recupera los colores del tema. Las preferencias se guardan por cuenta y conversación en el navegador.

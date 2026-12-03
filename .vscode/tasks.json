@@ -1,0 +1,29 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Corebite: iniciar servidor para móvil",
+      "type": "process",
+      "command": "php",
+      "args": [
+        "-S",
+        "0.0.0.0:8000",
+        "-t",
+        "${workspaceFolder}",
+        "${workspaceFolder}/dev-router.php"
+      ],
+      "options": {
+        "env": {
+          "COREBITE_DATA_DIR": "${workspaceFolder}/corebite-data"
+        }
+      },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": false
+      }
+    }
+  ]
+}

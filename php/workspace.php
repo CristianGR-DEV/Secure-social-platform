@@ -55,9 +55,9 @@ $messages = [
     <title>Chat | Corebite</title>
     <link rel="icon" href="../Media/SVG/corebite-mark.svg?v=20261112" type="image/svg+xml">
     <link rel="stylesheet" href="../Media/CSS/estilo.css?v=20261113-scrollbars1">
-    <link rel="stylesheet" href="../Media/CSS/workspace.css?v=classic-groups1">
-    <script src="../Media/JS/workspace.js?v=dm-order1" defer></script>
-    <script src="../Media/JS/home-folders.js?v=dm-order1" defer></script>
+    <link rel="stylesheet" href="../Media/CSS/workspace.css?v=chat-panel3">
+    <script src="../Media/JS/workspace.js?v=dm-bubbles2" defer></script>
+    <script src="../Media/JS/home-folders.js?v=dm-bubbles2" defer></script>
     <link rel="stylesheet" href="../Media/CSS/site-cursor.css?v=20261112-cursor2">
     <link rel="stylesheet" href="../Media/CSS/design-system.css?v=20261113-design10">
 </head>
@@ -393,31 +393,63 @@ $messages = [
         </div>
     </dialog>
     <dialog class="chat-settings-dialog" id="chat-settings-dialog" aria-labelledby="chat-settings-title">
-        <button class="dialog-close settings-window-close" type="button" id="chat-settings-close" aria-label="Cerrar ajustes del chat"><span class="dialog-close-glyph" aria-hidden="true">×</span></button>
         <header class="chat-settings-header">
-            <span class="chat-settings-avatar"><span class="svg-icon icon-messages" aria-hidden="true"></span></span>
+            <span class="chat-settings-avatar" aria-hidden="true"><span class="svg-icon icon-messages"></span></span>
             <div class="chat-settings-heading">
-                <p class="dialog-eyebrow">Personalización de conversación</p>
                 <h2 id="chat-settings-title">Ajustes del chat</h2>
-                <p>Estas opciones solo se aplican al chat con <strong id="chat-settings-contact"></strong>.</p>
+                <p>Conversación con <strong id="chat-settings-contact"></strong></p>
             </div>
+            <button class="dialog-close" type="button" id="chat-settings-close" aria-label="Cerrar ajustes del chat" autofocus><span class="svg-icon icon-close" aria-hidden="true"></span></button>
         </header>
         <div class="chat-settings-content">
             <fieldset class="chat-setting-section">
-                <legend>Estilo de los mensajes</legend>
-                <div class="chat-choice-grid chat-style-choices">
-                    <label class="chat-choice is-selected"><input type="radio" name="dm-chat-style" value="classic" checked><span class="chat-style-preview" data-style-preview="classic" aria-hidden="true"><i></i><i></i></span><strong>Corebite</strong><small>Clásico</small></label>
-                    <label class="chat-choice"><input type="radio" name="dm-chat-style" value="bubbles"><span class="chat-style-preview" data-style-preview="bubbles" aria-hidden="true"><i></i><i></i></span><strong>Tarjetas</strong><small>Agrupa mensajes seguidos</small></label>
-                    <label class="chat-choice"><input type="radio" name="dm-chat-style" value="compact"><span class="chat-style-preview" data-style-preview="compact" aria-hidden="true"><i></i><i></i></span><strong>Burbujas</strong><small>Una por mensaje</small></label>
+                <legend>Fondo de la conversación</legend>
+                <div class="dm-background-controls">
+                    <label class="dm-color-field">Color de fondo <input type="color" data-dm-field="background"></label>
+                    <button class="dm-reset" type="button" data-dm-reset="background">Usar el tema</button>
                 </div>
             </fieldset>
+            <?php foreach (['own' => 'Mis mensajes', 'peer' => 'Mensajes de la otra persona'] as $side => $heading): ?>
+            <fieldset class="chat-setting-section" data-dm-side="<?= $side ?>">
+                <legend><?= $heading ?></legend>
+                <div class="chat-choice-grid chat-style-choices" role="group" aria-label="Estilo del bocadillo">
+                    <?php foreach (['classic' => 'Clásico', 'bubbles' => 'Tarjeta', 'compact' => 'Burbuja'] as $style => $label): ?>
+                    <label class="chat-choice">
+                        <input type="radio" name="dm-style-<?= $side ?>" data-dm-field="style" value="<?= $style ?>">
+                        <span class="chat-style-preview" data-style-preview="<?= $style ?>" aria-hidden="true"><i></i><i></i></span>
+                        <strong><?= $label ?></strong>
+                    </label>
+                    <?php endforeach; ?>
+                </div>
+                <div class="dm-color-fields">
+                    <?php foreach (['text' => 'Texto', 'fill' => 'Fondo del bocadillo', 'outline' => 'Color del borde'] as $field => $label): ?>
+                    <label class="dm-color-field"><?= $label ?> <input type="color" data-dm-field="<?= $field ?>"></label>
+                    <?php endforeach; ?>
+                </div>
+                <div class="dm-border-choices" role="group" aria-label="Tipo de borde">
+                    <?php foreach (['auto' => 'Del estilo', 'none' => 'Sin borde', 'solid' => 'Continuo', 'dashed' => 'Discontinuo'] as $value => $label): ?>
+                    <label><input type="radio" name="dm-border-<?= $side ?>" data-dm-field="border" value="<?= $value ?>"><span class="dm-border-mark" data-border-mark="<?= $value ?>" aria-hidden="true"></span><?= $label ?></label>
+                    <?php endforeach; ?>
+                </div>
+                <div class="dm-bubble-preview" aria-label="Vista previa">
+                    <div class="dm-message-group" data-side="<?= $side ?>">
+                        <article class="message"><div class="message-body"><p><?= $side === 'own' ? 'Así se ven mis mensajes.' : 'Así se ven los mensajes que recibo.' ?></p></div></article>
+                    </div>
+                </div>
+                <button class="dm-reset" type="button" data-dm-reset="<?= $side ?>">Restablecer estos bocadillos</button>
+            </fieldset>
+            <?php endforeach; ?>
             <fieldset class="chat-setting-section">
                 <legend>Tamaño del texto</legend>
                 <div class="chat-choice-grid chat-size-choices">
-                    <label class="chat-choice"><input type="radio" name="dm-chat-font-size" value="small"><span class="chat-size-sample" style="--sample-size:11px">Aa</span><strong>Pequeño</strong></label>
-                    <label class="chat-choice is-selected"><input type="radio" name="dm-chat-font-size" value="normal" checked><span class="chat-size-sample" style="--sample-size:14px">Aa</span><strong>Normal</strong></label>
-                    <label class="chat-choice"><input type="radio" name="dm-chat-font-size" value="large"><span class="chat-size-sample" style="--sample-size:17px">Aa</span><strong>Grande</strong></label>
-                    <label class="chat-choice"><input type="radio" name="dm-chat-font-size" value="xlarge"><span class="chat-size-sample" style="--sample-size:20px">Aa</span><strong>Muy grande</strong></label>
+                    <?php foreach (['small' => ['Pequeño', 12], 'normal' => ['Normal', 14], 'large' => ['Grande', 16], 'xlarge' => ['Muy grande', 18]] as $value => [$label, $size]): ?>
+                    <label class="chat-choice">
+                        <input type="radio" name="dm-chat-font-size" value="<?= $value ?>" <?= $value === 'normal' ? 'checked' : '' ?>>
+                        <span class="chat-size-sample" style="--sample-size: <?= $size ?>px" aria-hidden="true">Hola</span>
+                        <strong><?= $label ?></strong>
+                        <small><?= $size ?> px</small>
+                    </label>
+                    <?php endforeach; ?>
                 </div>
             </fieldset>
             <fieldset class="chat-setting-section">
@@ -429,10 +461,6 @@ $messages = [
                     <label class="chat-choice"><input type="radio" name="dm-chat-font-family" value="trebuchet"><span class="chat-font-sample" style="font-family:'Trebuchet MS',sans-serif">Ag</span><strong>Trebuchet</strong></label>
                     <label class="chat-choice"><input type="radio" name="dm-chat-font-family" value="georgia"><span class="chat-font-sample" style="font-family:Georgia,serif">Ag</span><strong>Georgia</strong></label>
                 </div>
-            </fieldset>
-            <fieldset class="chat-setting-section chat-color-section">
-                <legend>Color del texto</legend>
-                <label class="chat-color-control" for="dm-chat-text-color"><span class="chat-color-swatch" aria-hidden="true"></span><span><strong>Elige un color</strong><small id="dm-chat-text-color-value">#F2F3F5</small></span><input class="chat-color-input" id="dm-chat-text-color" type="color" value="#f2f3f5" aria-label="Color del texto del chat"></label>
             </fieldset>
             <p class="settings-note">Los cambios se guardan automáticamente solo para esta conversación.</p>
         </div>

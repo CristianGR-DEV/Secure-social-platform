@@ -20,10 +20,9 @@
   const userStatusMenu = document.querySelector('#user-status-menu');
   const presenceOptions = [...document.querySelectorAll('[data-presence-option]')];
   const publicProfileDialog = document.querySelector('#public-profile-dialog');
-  const dmChatStyleChoices = [...document.querySelectorAll('input[name="dm-chat-style"]')];
   const dmChatFontSizeChoices = [...document.querySelectorAll('input[name="dm-chat-font-size"]')];
   const dmChatFontFamilyChoices = [...document.querySelectorAll('input[name="dm-chat-font-family"]')];
-  const dmChatTextColorInput = document.querySelector('#dm-chat-text-color');
+  const bubbleEditors = [...chatDialog.querySelectorAll('[data-dm-side]')];
   const dmChatSettingsContact = document.querySelector('#chat-settings-contact');
   const membersToggle = document.querySelector('#members-toggle');
   const channelsToggle = document.querySelector('#channels-toggle');
@@ -38,13 +37,14 @@
   const dmMessageSearch = document.querySelector('#dm-message-search');
   const dmConversationJump = document.querySelector('#dm-conversation-jump');
   const storageKey = 'corebite.appearance.v1';
-  const dmChatStorageKey = 'corebite.dm-chat-settings.v1';
+  const legacyDmKey = 'corebite.dm-chat-settings.v1';
+  const dmChatStorageKey = legacyDmKey + '.' + document.querySelector('#dm-list').dataset.accountId;
   let activeContactId = null;
   const dmContacts = new Map();
   const dmList = document.querySelector('#dm-list');
   let dmChatSettings = {};
   try {
-    const savedChats = JSON.parse(localStorage.getItem(dmChatStorageKey) || '{}');
+    const savedChats = JSON.parse(localStorage.getItem(dmChatStorageKey) ?? localStorage.getItem(legacyDmKey) ?? '{}');
     if (savedChats && typeof savedChats === 'object' && !Array.isArray(savedChats)) dmChatSettings = savedChats;
   } catch { /* Los ajustes de chat vuelven a sus valores iniciales. */ }
   let toastTimer;
@@ -240,39 +240,98 @@
 
   const chatSizes = { small: '12px', normal: '14px', large: '16px', xlarge: '18px' };
   const chatFamilies = { system: 'system-ui, sans-serif', arial: 'Arial, sans-serif', verdana: 'Verdana, sans-serif', trebuchet: '"Trebuchet MS", sans-serif', georgia: 'Georgia, serif' };
-  const defaultDmChatSettings = { style: 'classic', fontSize: 'normal', fontFamily: 'system', textColor: null };
-  function getDmChatSettings(contactId = activeContactId) {
-    const saved = dmChatSettings[contactId] || {};
+  const validColor = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : null;
+  const validStyle = value => ['classic', 'bubbles', 'compact'].includes(value) ? value : 'classic';
+
+  function bubbleSettings(saved, side) {
+    const bubble = saved[side];
+    const legacyText = saved.customTextColor || saved.textColor?.toLowerCase?.() !== '#f2f3f5'
+      ? validColor(saved.textColor) : null;
     return {
-      style: ['classic', 'bubbles', 'compact'].includes(saved.style) ? saved.style : defaultDmChatSettings.style,
-      fontSize: ['small', 'normal', 'large', 'xlarge'].includes(saved.fontSize) ? saved.fontSize : defaultDmChatSettings.fontSize,
-      fontFamily: ['system', 'arial', 'verdana', 'trebuchet', 'georgia'].includes(saved.fontFamily) ? saved.fontFamily : defaultDmChatSettings.fontFamily,
-      textColor: typeof saved.textColor === 'string' && (saved.customTextColor || saved.textColor.toLowerCase() !== '#f2f3f5') && /^#[0-9a-f]{6}$/i.test(saved.textColor) ? saved.textColor : defaultDmChatSettings.textColor,
+      style: validStyle(bubble ? bubble.style : saved.style),
+      text: bubble ? validColor(bubble.text) : legacyText,
+      fill: validColor(bubble?.fill),
+      outline: validColor(bubble?.outline),
+      border: ['solid', 'dashed', 'none'].includes(bubble?.border) ? bubble.border : 'auto',
     };
   }
+
+  function getDmChatSettings() {
+    const saved = dmChatSettings[activeContactId] || {};
+    return {
+      fontSize: Object.hasOwn(chatSizes, saved.fontSize) ? saved.fontSize : 'normal',
+      fontFamily: Object.hasOwn(chatFamilies, saved.fontFamily) ? saved.fontFamily : 'system',
+      background: validColor(saved.background),
+      own: bubbleSettings(saved, 'own'),
+      peer: bubbleSettings(saved, 'peer'),
+    };
+  }
+
+  function setBubbleAppearance(group, bubble) {
+    group.dataset.style = bubble.style;
+    if (bubble.border === 'auto') delete group.dataset.border;
+    else group.dataset.border = bubble.border;
+    for (const key of ['text', 'fill', 'outline', 'border']) {
+      const value = bubble[key];
+      if (value && value !== 'auto') group.style.setProperty('--bubble-' + key, value);
+      else group.style.removeProperty('--bubble-' + key);
+    }
+  }
+
+  // Los selectores nativos necesitan un hexadecimal, incluso si el tema usa color-mix().
+  const colorSample = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  function colorHex(cssColor, background) {
+    colorSample.fillStyle = background;
+    colorSample.fillRect(0, 0, 1, 1);
+    colorSample.fillStyle = cssColor;
+    colorSample.fillRect(0, 0, 1, 1);
+    const rgb = colorSample.getImageData(0, 0, 1, 1).data;
+    return '#' + Array.from(rgb.slice(0, 3), n => n.toString(16).padStart(2, '0')).join('');
+  }
+
+  let currentDmAppearance;
   function applyDmChatSettings() {
-    const settings = getDmChatSettings();
-    dmChat.dataset.chatStyle = settings.style;
-    dmChat.style.setProperty('--dm-chat-font-size', chatSizes[settings.fontSize]);
-    dmChat.style.setProperty('--dm-chat-font-family', chatFamilies[settings.fontFamily]);
-    dmChat.style.setProperty('--dm-chat-text-color', settings.textColor || 'var(--text)');
-    [[dmChatStyleChoices, settings.style], [dmChatFontSizeChoices, settings.fontSize], [dmChatFontFamilyChoices, settings.fontFamily]].forEach(([choices, selected]) => choices.forEach(input => {
-      input.checked = input.value === selected;
-      input.closest('.chat-choice')?.classList.toggle('is-selected', input.checked);
-    }));
-    const effectiveColor = settings.textColor || getComputedStyle(document.body).getPropertyValue('--text').trim();
-    dmChatTextColorInput.value = effectiveColor;
-    document.querySelector('#dm-chat-text-color-value').textContent = effectiveColor.toUpperCase();
-    document.querySelector('.chat-color-swatch').style.backgroundColor = effectiveColor;
+    const settings = currentDmAppearance = getDmChatSettings();
+    for (const surface of [dmChat, chatDialog]) {
+      surface.style.setProperty('--dm-chat-font-size', chatSizes[settings.fontSize]);
+      surface.style.setProperty('--dm-chat-font-family', chatFamilies[settings.fontFamily]);
+      surface.style.setProperty('--dm-background', settings.background || 'var(--app-bg)');
+    }
+    for (const [choices, selected] of [[dmChatFontSizeChoices, settings.fontSize], [dmChatFontFamilyChoices, settings.fontFamily]]) {
+      for (const input of choices) {
+        input.checked = input.value === selected;
+        input.closest('.chat-choice').classList.toggle('is-selected', input.checked);
+      }
+    }
+    const background = getComputedStyle(dmChat).backgroundColor;
+    chatDialog.querySelector('[data-dm-field="background"]').value = colorHex(background, '#ffffff');
+    for (const editor of bubbleEditors) {
+      const bubble = settings[editor.dataset.dmSide];
+      const preview = editor.querySelector('.dm-message-group');
+      setBubbleAppearance(preview, bubble);
+      const shellColor = getComputedStyle(bubble.style === 'compact' ? preview.firstElementChild : preview);
+      const colors = {
+        text: getComputedStyle(preview.querySelector('p')).color,
+        fill: shellColor.backgroundColor,
+        outline: bubble.outline || (bubble.style === 'classic' ? shellColor.borderBottomColor : shellColor.borderLeftColor),
+      };
+      for (const input of editor.querySelectorAll('[data-dm-field]')) {
+        const key = input.dataset.dmField;
+        if (input.type === 'color') input.value = bubble[key] || colorHex(colors[key], background);
+        else {
+          input.checked = input.value === bubble[key];
+          input.closest('.chat-choice')?.classList.toggle('is-selected', input.checked);
+        }
+      }
+    }
+    for (const group of dmChat.querySelectorAll('.dm-message-group')) {
+      setBubbleAppearance(group, settings[group.dataset.side]);
+    }
   }
-  function saveDmChatSettings(changeTextColor = false) {
-    dmChatSettings[activeContactId] = {
-      style: dmChatStyleChoices.find(input => input.checked)?.value || defaultDmChatSettings.style,
-      fontSize: dmChatFontSizeChoices.find(input => input.checked)?.value || defaultDmChatSettings.fontSize,
-      fontFamily: dmChatFontFamilyChoices.find(input => input.checked)?.value || defaultDmChatSettings.fontFamily,
-      textColor: changeTextColor ? dmChatTextColorInput.value : getDmChatSettings().textColor,
-      customTextColor: changeTextColor || Boolean(getDmChatSettings().textColor),
-    };
+
+  function saveDmChatSettings(settings) {
+    if (!activeContactId) return;
+    dmChatSettings[activeContactId] = settings;
     applyDmChatSettings();
     try { localStorage.setItem(dmChatStorageKey, JSON.stringify(dmChatSettings)); }
     catch { showToast('No se pudieron guardar los ajustes de este chat en el navegador.'); }
@@ -365,11 +424,32 @@
     applyPreferences(true);
   }));
   memberSelect.addEventListener('change', () => { preferences.showMembers = memberSelect.checked; applyPreferences(true); });
-  [...dmChatStyleChoices, ...dmChatFontSizeChoices, ...dmChatFontFamilyChoices].forEach(control => control.addEventListener('change', () => {
-    if (!control.checked) return;
-    saveDmChatSettings();
-  }));
-  dmChatTextColorInput.addEventListener('input', () => saveDmChatSettings(true));
+  chatDialog.addEventListener('input', event => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+    const settings = getDmChatSettings();
+    const side = input.closest('[data-dm-side]')?.dataset.dmSide;
+    const field = input.dataset.dmField;
+    if (side && field) {
+      settings[side][field] = input.value;
+      if (field === 'outline' && (settings[side].border === 'none' ||
+          (settings[side].border === 'auto' && settings[side].style === 'compact'))) {
+        settings[side].border = 'solid';
+      }
+    } else if (field === 'background') settings.background = input.value;
+    else if (input.name === 'dm-chat-font-family') settings.fontFamily = input.value;
+    else if (input.name === 'dm-chat-font-size') settings.fontSize = input.value;
+    else return;
+    saveDmChatSettings(settings);
+  });
+  chatDialog.addEventListener('click', event => {
+    const reset = event.target.closest('[data-dm-reset]')?.dataset.dmReset;
+    if (!reset) return;
+    const settings = getDmChatSettings();
+    if (reset === 'background') settings.background = null;
+    else settings[reset] = bubbleSettings({}, reset);
+    saveDmChatSettings(settings);
+  });
   document.querySelector('#dm-chat-settings-open').addEventListener('click', () => {
     applyDmChatSettings();
     chatDialog.showModal();
@@ -620,6 +700,8 @@
       card = document.createElement('div');
       card.className = 'dm-message-group';
       card.dataset.author = author;
+      card.dataset.side = author === 'me' ? 'own' : 'peer';
+      setBubbleAppearance(card, currentDmAppearance[card.dataset.side]);
       if (Number.isFinite(sentAt)) card.dataset.firstAt = String(sentAt);
       list.append(card);
     }
