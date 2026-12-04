@@ -1,0 +1,511 @@
+/* -------------------- Directorio, solicitudes y notificaciones -------------------- */
+
+.friends-view {
+    padding: clamp(12px, 3vw, 36px);
+    gap: 12px;
+    overflow-y: auto;
+}
+
+.friends-view :is(h1, p) {
+    margin: 0;
+}
+
+#friend-query,
+.friend-result {
+    color: var(--text);
+    background: var(--panel);
+    border: var(--dotted);
+    border-radius: 12px;
+    padding: 12px;
+}
+
+.friend-results {
+    display: grid;
+    gap: 8px;
+}
+
+.friend-result {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.friend-result img {
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.friend-result div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.friend-result small {
+    display: block;
+    color: var(--muted);
+}
+
+.friend-result button {
+    margin-inline-start: auto;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: var(--dotted);
+    color: var(--text);
+    background: var(--raised);
+}
+
+.home-server[aria-pressed='true'] {
+    outline: 2px solid var(--accent);
+}
+
+.friends-view {
+    --folder-edge: color-mix(in srgb, var(--accent) 55%, var(--line));
+    gap: 0;
+    isolation: isolate;
+}
+
+/* -------------------- Pestañas del directorio -------------------- */
+
+.folder-tabs {
+    display: flex;
+    align-items: stretch;
+    flex: none;
+    padding: 6px 0 0;
+}
+
+.folder-tabs button {
+    position: relative;
+    z-index: 0;
+    flex: 0 1 12rem;
+    min-width: 0;
+    padding: 10px clamp(15px, 2.5vw, 26px);
+    border: var(--dotted);
+    border-bottom: 0;
+    border-radius: 15px 15px 0 0;
+    background: var(--panel-deep);
+    color: var(--muted);
+    font: inherit;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    transform-origin: bottom center;
+    transform: scaleY(0.9);
+    transition:
+        transform 0.16s ease,
+        color 0.16s ease;
+}
+
+.folder-tabs button::before {
+    content: '';
+    position: absolute;
+    inset: -1px -1px 0;
+    pointer-events: none;
+    border-radius: inherit;
+    border-top: var(--dotted);
+    border-top-color: transparent;
+    transition:
+        border-top-width 0.16s ease,
+        border-top-color 0.16s ease;
+}
+
+/* Las pestañas de la izquierda cubren a las siguientes. */
+.folder-tabs button:where(:nth-child(1)) {
+    z-index: 2;
+}
+
+.folder-tabs button:where(:nth-child(2)) {
+    z-index: 1;
+}
+
+.folder-tabs button + button {
+    margin-inline-start: clamp(-24px, -3vw, -12px);
+}
+
+.folder-content {
+    position: relative;
+    z-index: 1;
+    flex: 1 0 auto;
+    align-content: start;
+    padding: clamp(12px, 2vw, 26px);
+    border: var(--dotted);
+    border-color: var(--folder-edge);
+    border-radius: 0 9px 9px 9px;
+    background: var(--panel);
+}
+
+.folder-tabs button[aria-current] {
+    z-index: 3;
+    /* La unión se dibuja sin desplazar la pestaña ni su borde lateral. */
+    border-color: var(--folder-edge);
+    background: var(--panel);
+    color: var(--text);
+    transform: none;
+}
+
+.folder-tabs button[aria-current]::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: 1px;
+    background: var(--panel);
+}
+
+@media (hover: hover) {
+    .folder-tabs button:hover {
+        transform: scaleY(1.05);
+        border-top-color: transparent;
+        color: var(--text);
+    }
+
+    .folder-tabs button:hover::before {
+        border-top-width: 3px;
+        border-top-color: var(--accent);
+    }
+}
+
+.folder-tabs button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .folder-tabs button,
+    .folder-tabs button::before {
+        transition: none;
+    }
+}
+
+.folder-content,
+#home-inbox {
+    display: grid;
+    gap: 12px;
+}
+
+.directory-server {
+    text-align: start;
+}
+
+.directory-server,
+.folder-content input {
+    border: var(--dotted);
+    padding: 10px;
+    border-radius: 8px;
+    color: var(--text);
+    background: var(--panel);
+}
+
+.home-bell {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border: var(--dotted);
+    border-radius: 50%;
+    background: var(--raised);
+    color: var(--text);
+    cursor: pointer;
+}
+
+.home-bell b {
+    position: absolute;
+    bottom: -3px;
+    right: -2px;
+    min-width: 18px;
+    padding: 1px 3px;
+    border-radius: 12px;
+    color: #ff6a70;
+    background: var(--panel-deep);
+    font:
+        800 13px/1.35 ui-rounded,
+        'Arial Rounded MT Bold',
+        system-ui,
+        sans-serif;
+    text-shadow:
+        0 0 5px #f33941,
+        0 0 9px #e32636;
+}
+
+.inbox-actions {
+    margin-inline-start: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.friend-query-row {
+    position: relative;
+    min-width: 0;
+}
+
+#friend-query {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 46px;
+    padding-inline-end: 50px;
+}
+
+#friend-code-help {
+    position: absolute;
+    inset-inline-end: 7px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: var(--dotted);
+    border-radius: 50%;
+    background: transparent;
+    color: #ff626c;
+    cursor: pointer;
+}
+
+#friend-code-help:is(:hover, :focus-visible, [aria-expanded='true']) {
+    background: var(--raised);
+}
+
+#friend-code-help::before {
+    content: '';
+    width: 18px;
+    height: 18px;
+    background: currentColor;
+    mask: url('../SVG/friend-code-help.svg') center / contain no-repeat;
+}
+
+#friend-code-tip {
+    position: absolute;
+    z-index: 4;
+    inset-inline-end: 0;
+    top: calc(100% + 5px);
+    width: min(290px, 100%);
+    box-sizing: border-box;
+    padding: 12px;
+    border: var(--dotted);
+    border-radius: 10px;
+    background: var(--raised);
+    color: var(--text);
+    box-shadow: 0 6px 20px #0005;
+}
+
+/* Directorio de amigos */
+#friends-view {
+    padding: clamp(8px, 1.4vw, 22px);
+}
+
+.folder-content[data-folder-panel='people'] {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    isolation: isolate;
+    overflow: hidden;
+    gap: 14px;
+}
+
+.friends-ascii {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.8;
+}
+
+.people-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+    padding-bottom: 12px;
+    border-bottom: var(--dotted);
+}
+
+.people-toolbar h1 {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    font-size: clamp(18px, 2vw, 23px);
+}
+
+.people-toolbar [role='group'] {
+    display: flex;
+    gap: 4px;
+}
+
+.people-toolbar button,
+.invite-actions button {
+    padding: 0.5em 0.9em;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.people-toolbar button[aria-pressed='true'],
+.people-toolbar button:hover {
+    color: var(--text);
+    background: var(--raised);
+    border: var(--dotted);
+}
+
+.people-list-area {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+#friend-feedback:empty {
+    display: none;
+}
+
+#friend-feedback,
+#friend-roster > p {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+#friend-roster h2 {
+    margin: 14px 0 5px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+#friend-roster h2:first-child {
+    margin-top: 2px;
+}
+
+.roster-row,
+.friend-results .friend-result {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 8px;
+    border: 0;
+    border-top: var(--dotted);
+    border-radius: 0;
+    background: transparent;
+    color: var(--text);
+    text-align: start;
+}
+
+.roster-row {
+    cursor: pointer;
+}
+
+.roster-row:hover,
+.roster-row:focus-visible,
+.friend-results .friend-result:hover {
+    border-radius: 8px;
+    background: var(--raised);
+}
+
+.roster-avatar {
+    position: relative;
+    flex: none;
+}
+
+.roster-avatar img {
+    display: block;
+    border-radius: 50%;
+}
+
+.roster-copy {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.roster-copy small {
+    display: block;
+    color: var(--muted);
+    margin-top: 2px;
+}
+
+.roster-row > .svg-icon {
+    color: var(--muted);
+}
+
+.friend-results {
+    gap: 0;
+}
+
+#friend-invite-dialog {
+    width: min(390px, calc(100vw - 28px));
+    box-sizing: border-box;
+    padding: 22px;
+    border: var(--dotted);
+    border-radius: 15px;
+    color: var(--text);
+    background: var(--panel);
+}
+
+#friend-invite-dialog::backdrop {
+    background: #08090cbc;
+}
+
+/* -------------------- Confirmación del código de amistad -------------------- */
+
+#friend-invite-form {
+    display: grid;
+    gap: 12px;
+}
+
+#friend-invite-form :is(h2, p) {
+    margin: 0;
+}
+
+#friend-invite-form h2 {
+    font-size: 20px;
+}
+
+#friend-invite-form p {
+    color: var(--muted);
+}
+
+#invite-code {
+    padding: 0.7em 1em;
+    border: var(--dotted);
+    border-radius: 8px;
+    color: var(--text);
+    background: var(--panel-deep);
+    letter-spacing: 0.22em;
+    font: inherit;
+}
+
+#invite-error:empty {
+    display: none;
+}
+
+.invite-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.invite-actions button[type='submit'] {
+    background: var(--raised);
+    color: var(--text);
+    border: 1px solid var(--accent);
+}
+
+@media (max-width: 600px) {
+    #friends-view .folder-tabs button {
+        font-size: 12px;
+        padding-inline: 8px;
+    }
+
+    #friends-view .folder-tabs button + button {
+        margin-inline-start: -4px;
+    }
+
+    .people-toolbar {
+        gap: 8px;
+    }
+}

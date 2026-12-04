@@ -28,7 +28,7 @@
     display: flex;
     align-items: center;
     padding: 30px 40px;
-    background: var(--fondo-header); 
+    background: var(--fondo-header);
     border-bottom: var(--borde-punteado);
     gap: 25px;
 }
@@ -37,7 +37,7 @@
     width: 110px;
     height: 110px;
     border-radius: 50%;
-    border: 3px dashed var(--color-terciario); 
+    border: 3px dashed var(--color-terciario);
     overflow: hidden;
     background: var(--color-primario);
     display: flex;
@@ -57,8 +57,8 @@
     text-transform: uppercase;
     letter-spacing: 2px;
     margin: 0;
-    font-size: clamp(1.2rem, 5vw, 1.8rem); 
-    word-break: break-all; 
+    font-size: clamp(1.2rem, 5vw, 1.8rem);
+    word-break: break-all;
 }
 
 .user-info p {
@@ -91,8 +91,21 @@
 
 /* ----------------------------------- Lógica de Pestañas (Centrado de Iconos) ----------------------------------- */
 
-input[name="nav-tab"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-#tab-info:focus-visible ~ .profile-aside label[for="tab-info"], #tab-config:focus-visible ~ .profile-aside label[for="tab-config"], #tab-personalizacion:focus-visible ~ .profile-aside label[for="tab-personalizacion"] { outline: 3px solid #aeb5ff; outline-offset: -3px; }
+input[name='nav-tab'] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+#tab-info:focus-visible ~ .profile-aside label[for='tab-info'],
+#tab-config:focus-visible ~ .profile-aside label[for='tab-config'],
+#tab-personalizacion:focus-visible ~ .profile-aside label[for='tab-personalizacion'] {
+    outline: 3px solid #aeb5ff;
+    outline-offset: -3px;
+}
 
 .tab-label {
     padding: 20px 25px;
@@ -103,7 +116,7 @@ input[name="nav-tab"] { position: absolute; width: 1px; height: 1px; overflow: h
     text-transform: uppercase;
     font-size: 0.85rem;
     letter-spacing: 1px;
-    
+
     /* CENTRADO FLEXBOX */
     display: flex;
     align-items: center;
@@ -128,16 +141,16 @@ input[name="nav-tab"] { position: absolute; width: 1px; height: 1px; overflow: h
 }
 
 .logout {
-    margin-top: auto; 
+    margin-top: auto;
     color: var(--error);
     border-top: var(--borde-punteado);
     text-decoration: none;
 }
 
 /* Estilo para la pestaña seleccionada */
-#tab-info:checked ~ .profile-aside label[for="tab-info"],
-#tab-config:checked ~ .profile-aside label[for="tab-config"],
-#tab-personalizacion:checked ~ .profile-aside label[for="tab-personalizacion"] {
+#tab-info:checked ~ .profile-aside label[for='tab-info'],
+#tab-config:checked ~ .profile-aside label[for='tab-config'],
+#tab-personalizacion:checked ~ .profile-aside label[for='tab-personalizacion'] {
     background: var(--color-terciario);
     color: var(--color-primario);
     font-weight: bold;
@@ -146,7 +159,9 @@ input[name="nav-tab"] { position: absolute; width: 1px; height: 1px; overflow: h
 
 /* ----------------------------------- Contenedores de Sección ----------------------------------- */
 
-.content-box { display: none; }
+.content-box {
+    display: none;
+}
 
 #tab-info:checked ~ .profile-content .box-info,
 #tab-config:checked ~ .profile-content .box-config,
@@ -181,7 +196,9 @@ input[name="nav-tab"] { position: absolute; width: 1px; height: 1px; overflow: h
     margin-bottom: 25px;
     padding: 25px;
     background: var(--color-primario);
-    transition: transform 0.3s ease, border-color 0.3s ease;
+    transition:
+        transform 0.3s ease,
+        border-color 0.3s ease;
 }
 
 .profile-form fieldset:hover,
@@ -256,7 +273,8 @@ input[name="nav-tab"] { position: absolute; width: 1px; height: 1px; overflow: h
 
 /* ----------------------------------- Botones y Acciones ----------------------------------- */
 
-.btn-edit, .btn-main {
+.btn-edit,
+.btn-main {
     width: 100%;
     padding: 16px;
     border-radius: 8px;
@@ -282,7 +300,8 @@ input[name="nav-tab"] { position: absolute; width: 1px; height: 1px; overflow: h
     color: var(--color-primario);
 }
 
-.btn-edit:hover, .btn-main:hover {
+.btn-edit:hover,
+.btn-main:hover {
     background-color: var(--color-terciario);
     transform: translateY(-2px);
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
@@ -299,26 +318,35 @@ input[name="nav-tab"] { position: absolute; width: 1px; height: 1px; overflow: h
 /* ----------------------------------- Animaciones y Responsive ----------------------------------- */
 
 @keyframes fadeIn {
-    from { opacity: 0; transform: translateX(15px); }
-    to { opacity: 1; transform: translateX(0); }
+    from {
+        opacity: 0;
+        transform: translateX(15px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
 }
 
 @media (max-width: 850px) {
-    .profile-body { flex-direction: column; }
-    
+    .profile-body {
+        flex-direction: column;
+    }
+
     .profile-aside {
         width: 100%;
         flex-direction: row;
-        flex-wrap: wrap; 
-        justify-content: center; 
+        flex-wrap: wrap;
+        justify-content: center;
         border-right: none;
         border-bottom: var(--borde-punteado);
         padding: 10px;
-        gap: 5px; 
+        gap: 5px;
     }
 
     .tab-label {
-        flex: 1 1; 
+        flex: 1 1;
         padding: 12px 10px;
         font-size: 0.75rem;
         border: 1px dashed var(--borde-suave);
@@ -326,8 +354,8 @@ input[name="nav-tab"] { position: absolute; width: 1px; height: 1px; overflow: h
         margin: 0;
     }
 
-    .logout { 
-        width: 100%; 
+    .logout {
+        width: 100%;
         border: 1px dashed var(--error);
     }
 
@@ -339,16 +367,79 @@ input[name="nav-tab"] { position: absolute; width: 1px; height: 1px; overflow: h
 }
 
 @media (max-width: 350px) {
-    .profile-content { padding: 15px 10px; }
-    .profile-aside { flex-direction: column; }
-    .tab-label { width: 100%; border-radius: 0; }
-    .avatar-circle { width: 80px; height: 80px; }
+    .profile-content {
+        padding: 15px 10px;
+    }
+
+    .profile-aside {
+        flex-direction: column;
+    }
+
+    .tab-label {
+        width: 100%;
+        border-radius: 0;
+    }
+
+    .avatar-circle {
+        width: 80px;
+        height: 80px;
+    }
 }
-.prototype-note { padding: .8rem 1rem; border-left: 3px dashed var(--color-terciario); background: rgba(174, 181, 255, .08); color: #d5d7dc; font-size: .9rem; }
-.appearance-form select { width:100%; margin:0 0 18px; padding:12px; border:2px dashed var(--color-secundario); border-radius:8px; background:var(--color-primario); color:var(--texto-claro); }
-.appearance-form .preference-check { display:flex; align-items:center; gap:10px; padding:8px 0; color:var(--texto-claro); }
-.appearance-form .preference-check input { width:18px; height:18px; margin:0; accent-color:var(--color-terciario); }
-.appearance-form #appearance-save-status { min-height:1em; margin-top:12px; }
-button:disabled { opacity: .65; cursor: not-allowed; transform: none; box-shadow: none; }
-.logout-form { margin-top: auto; }
-.logout-form .logout { width: 100%; margin-top: 0; border: 0; background: transparent; font: inherit; text-align: center; }
+
+.prototype-note {
+    padding: 0.8rem 1rem;
+    border-left: 3px dashed var(--color-terciario);
+    background: rgba(174, 181, 255, 0.08);
+    color: #d5d7dc;
+    font-size: 0.9rem;
+}
+
+.appearance-form select {
+    width: 100%;
+    margin: 0 0 18px;
+    padding: 12px;
+    border: 2px dashed var(--color-secundario);
+    border-radius: 8px;
+    background: var(--color-primario);
+    color: var(--texto-claro);
+}
+
+.appearance-form .preference-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    color: var(--texto-claro);
+}
+
+.appearance-form .preference-check input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--color-terciario);
+}
+
+.appearance-form #appearance-save-status {
+    min-height: 1em;
+    margin-top: 12px;
+}
+
+button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.logout-form {
+    margin-top: auto;
+}
+
+.logout-form .logout {
+    width: 100%;
+    margin-top: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: center;
+}

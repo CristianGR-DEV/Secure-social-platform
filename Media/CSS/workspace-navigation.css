@@ -1,0 +1,557 @@
+/* -------------------- Buscador y navegación en pantallas pequeñas -------------------- */
+
+/* Búsqueda flotante: se superpone al chat sin alterar su distribución. */
+.dm-search-popover {
+    position: fixed;
+    z-index: 80;
+    width: min(270px, calc(100vw - 20px));
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    border: 1px dashed color-mix(in srgb, var(--accent) 70%, var(--line));
+    border-radius: 12px;
+    background: linear-gradient(
+        145deg,
+        color-mix(in srgb, var(--accent) 18%, var(--panel)),
+        var(--panel) 55%,
+        var(--panel-deep)
+    );
+    color: var(--text);
+    box-shadow: 0 14px 38px #0008;
+}
+
+.dm-search-popover[hidden] {
+    display: none !important;
+}
+
+.dm-search-popover > .svg-icon {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--accent);
+}
+
+.dm-search-popover input {
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+    padding: 5px 7px;
+    border: var(--dotted);
+    border-radius: 7px;
+    outline: 0;
+    background: var(--input);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+}
+
+.dm-search-popover input:focus {
+    border-color: var(--accent);
+}
+
+/* Entre tablet y escritorio estrecho, la ficha conserva identidad y controles sin comprimir columnas de texto. */
+@media (min-width: 901px) and (max-width: 1200px) {
+    .dm-top-shell {
+        margin-inline: 9px;
+    }
+
+    .dm-profile-overview {
+        min-height: 0;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: 'person tools';
+        align-items: center;
+        gap: 8px;
+        padding: 9px;
+    }
+
+    .dm-about-card,
+    .dm-activity-card {
+        display: none !important;
+    }
+
+    .dm-overview-person {
+        grid-area: person;
+        min-height: 64px;
+        gap: 10px;
+        padding: 7px;
+    }
+
+    .dm-overview-avatar {
+        width: 54px;
+        height: 54px;
+        flex-basis: 54px;
+    }
+
+    .dm-overview-nameblock h1 {
+        margin-bottom: 4px;
+        font-size: 17px;
+    }
+
+    .dm-chat-tools {
+        grid-area: tools;
+        flex-direction: row;
+        justify-content: flex-end;
+        gap: 5px;
+        margin: 0;
+        padding-left: 8px;
+        border-top: 0;
+        border-left: var(--dotted);
+    }
+
+    .dm-chat-tools .icon-button {
+        width: 34px;
+        height: 34px;
+    }
+
+    #dm-conversation-jump {
+        order: 1;
+    }
+
+    #dm-chat-settings-open {
+        order: 2;
+    }
+
+    #dm-call-button {
+        order: 3;
+    }
+
+    #dm-search-toggle {
+        order: 4;
+    }
+}
+
+@media (max-width: 900px) {
+    .app-shell {
+        grid-template-columns: 64px minmax(0, 1fr) !important;
+        grid-template-areas: 'servers chat' !important;
+    }
+
+    .app-shell[data-server-position='right'] {
+        grid-template-columns: minmax(0, 1fr) 64px !important;
+        grid-template-areas: 'chat servers' !important;
+    }
+
+    .app-shell.mobile-channels-open {
+        grid-template-areas: 'servers channels' !important;
+    }
+
+    .app-shell.mobile-channels-open[data-server-position='right'] {
+        grid-template-areas: 'channels servers' !important;
+    }
+
+    .channel-sidebar {
+        display: none !important;
+    }
+
+    .app-shell.mobile-channels-open .channel-sidebar {
+        display: flex !important;
+    }
+
+    .app-shell.mobile-channels-open .chat-main {
+        display: none !important;
+    }
+
+    #channels-toggle {
+        display: grid;
+    }
+
+    .dm-top-shell {
+        margin: 6px 8px 0;
+    }
+
+    .dm-profile-overview {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: 'person tools';
+        align-items: center;
+        min-height: 0;
+        padding: 8px;
+        gap: 8px;
+    }
+
+    .dm-overview-person {
+        grid-area: person;
+        min-height: 64px;
+        gap: 9px;
+        padding: 7px;
+    }
+
+    .dm-about-card,
+    .dm-activity-card {
+        display: none !important;
+    }
+
+    .dm-overview-avatar {
+        width: 52px;
+        height: 52px;
+        flex-basis: 52px;
+    }
+
+    .dm-overview-nameblock h1 {
+        margin-bottom: 4px;
+        font-size: 16px;
+    }
+
+    .dm-overview-nameblock p {
+        font-size: 11px;
+    }
+
+    .dm-chat-tools {
+        grid-area: tools;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 5px;
+        margin: 0;
+        padding: 0 0 0 8px;
+        border-top: 0;
+        border-left: var(--dotted);
+    }
+
+    .dm-chat-tools .icon-button {
+        width: 34px;
+        height: 34px;
+    }
+
+    .dm-chat-tools input:not([hidden]) {
+        flex: 1;
+        width: auto;
+        min-width: 90px;
+    }
+
+    .user-panel {
+        left: -56px;
+    }
+
+    #server-chat .message-body p {
+        font-size: 15px;
+        line-height: 1.5;
+    }
+}
+
+@media (max-width: 640px) {
+    .app-shell {
+        grid-template-columns: 58px minmax(0, 1fr) !important;
+    }
+
+    .app-shell[data-server-position='right'] {
+        grid-template-columns: minmax(0, 1fr) 58px !important;
+    }
+
+    .user-panel {
+        left: -50px;
+    }
+}
+
+@media (max-width: 520px) {
+    .dm-top-shell {
+        margin: 6px 6px 0;
+    }
+
+    .dm-profile-overview {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: 'person' 'tools';
+        gap: 6px;
+        padding: 7px;
+    }
+
+    .dm-chat-tools {
+        justify-content: space-around;
+        padding: 7px 0 0;
+        border-top: var(--dotted);
+        border-left: 0;
+    }
+}
+
+@media (max-width: 900px) {
+    .dm-top-shell {
+        overflow: visible;
+    }
+
+    .dm-profile-overview {
+        overflow: visible;
+    }
+
+    .dm-chat-tools {
+        min-width: 0;
+    }
+
+    #dm-conversation-jump {
+        order: 1;
+    }
+
+    #dm-chat-settings-open {
+        order: 2;
+    }
+
+    #dm-call-button {
+        order: 3;
+    }
+
+    #dm-search-toggle {
+        order: 4;
+    }
+}
+
+@media (max-width: 900px) {
+    .app-shell.mobile-channels-open:not([data-server-position='right']) .channel-sidebar {
+        overflow: visible;
+    }
+
+    .app-shell.mobile-channels-open:not([data-server-position='right']) .user-panel {
+        left: -56px;
+    }
+}
+
+@media (max-width: 640px) {
+    .app-shell.mobile-channels-open:not([data-server-position='right']) .user-panel {
+        left: -50px;
+    }
+}
+
+@media (max-width: 520px) {
+    .dm-top-shell {
+        margin-inline: 6px;
+    }
+
+    .dm-profile-overview {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: 'person' 'tools';
+        gap: 6px;
+        padding: 7px;
+    }
+
+    .dm-overview-person {
+        min-height: 62px;
+    }
+
+    .dm-chat-tools {
+        justify-content: space-around;
+        padding: 7px 0 0;
+        border-top: var(--dotted);
+        border-left: 0;
+    }
+
+    .dm-chat-tools .icon-button {
+        width: 36px;
+        height: 36px;
+    }
+
+    #dm-conversation-jump {
+        order: 1;
+    }
+
+    #dm-chat-settings-open {
+        order: 2;
+    }
+
+    #dm-call-button {
+        order: 3;
+    }
+
+    #dm-search-toggle {
+        order: 4;
+    }
+}
+
+/* Separadores y tamaños de la ficha de usuario en chats privados. */
+.settings-section-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 24px 0 10px;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.045em;
+}
+
+.settings-section-heading::after {
+    content: '';
+    flex: 1;
+    border-top: 1px dashed var(--line);
+}
+
+.settings-panel[data-settings-panel='personalization'] > .settings-section-heading:first-of-type {
+    margin-top: 4px;
+}
+
+.dm-card-size-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 10px;
+}
+
+.layout-choice.dm-card-size-choice {
+    min-width: 0;
+    min-height: 78px;
+    gap: 10px;
+    padding: 9px;
+}
+
+.layout-choice > span {
+    flex: 1;
+    overflow-wrap: anywhere;
+}
+
+.layout-choice strong,
+.layout-choice small {
+    overflow-wrap: anywhere;
+}
+
+.dm-card-size-choice > input[type='radio']:focus-visible + .dm-card-size-preview {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.dm-card-size-choice > span:last-child {
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
+}
+
+.dm-card-size-choice strong,
+.dm-card-size-choice small {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.dm-card-size-preview {
+    width: 74px;
+    height: 40px;
+    flex: 0 0 74px;
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr 0.9fr 7px;
+    gap: 3px;
+    padding: 4px;
+    border: 1px dashed var(--line);
+    border-radius: 6px;
+    background: var(--panel-deep);
+}
+
+.dm-card-size-preview i,
+.dm-card-size-preview b {
+    display: block;
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    background: var(--raised);
+}
+
+.dm-card-size-preview i:first-child {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 40%, var(--panel));
+}
+
+.dm-card-size-preview b {
+    border: 0;
+    background: var(--accent);
+}
+
+.dm-card-size-preview[data-preview-size='compact'] {
+    width: 74px;
+    height: 40px;
+    flex-basis: 74px;
+    grid-template-columns: minmax(0, 1fr) 15px;
+    grid-template-rows: 1fr;
+}
+
+.dm-card-size-preview[data-preview-size='compact'] i:nth-child(2) {
+    display: none;
+}
+
+.dm-card-size-preview[data-preview-size='compact'] b {
+    background: repeating-linear-gradient(to bottom, var(--accent) 0 3px, transparent 3px 6px);
+}
+
+.app-shell[data-dm-card-size='compact'] .dm-profile-overview {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'person tools';
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+}
+
+.app-shell[data-dm-card-size='compact'] .dm-about-card,
+.app-shell[data-dm-card-size='compact'] .dm-activity-card {
+    display: none !important;
+}
+
+.app-shell[data-dm-card-size='compact'] .dm-overview-person {
+    min-height: 64px;
+    gap: 9px;
+    padding: 8px;
+}
+
+.app-shell[data-dm-card-size='compact'] .dm-overview-avatar {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+}
+
+.app-shell[data-dm-card-size='compact'] .dm-overview-nameblock h1 {
+    margin-bottom: 3px;
+    font-size: 16px;
+}
+
+.app-shell[data-dm-card-size='compact'] .dm-overview-nameblock p {
+    font-size: 11px;
+}
+
+.app-shell[data-dm-card-size='compact'] .dm-chat-tools {
+    grid-area: tools;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    margin: 0;
+    padding: 0 0 0 9px;
+    border-top: 0;
+    border-left: var(--dotted);
+}
+
+.app-shell[data-dm-card-size='compact'] .dm-chat-tools .icon-button {
+    width: 36px;
+    height: 36px;
+}
+
+@media (max-width: 600px) {
+    .dm-card-size-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 520px) {
+    .app-shell[data-dm-card-size='compact'] .dm-profile-overview {
+        padding: 6px;
+        gap: 6px;
+    }
+
+    .app-shell[data-dm-card-size='compact'] .dm-overview-person {
+        min-height: 58px;
+        gap: 7px;
+        padding: 6px;
+    }
+
+    .app-shell[data-dm-card-size='compact'] .dm-overview-avatar {
+        width: 36px;
+        height: 36px;
+        flex-basis: 36px;
+    }
+
+    .app-shell[data-dm-card-size='compact'] .dm-overview-nameblock h1 {
+        font-size: 14px;
+    }
+
+    .app-shell[data-dm-card-size='compact'] .dm-chat-tools {
+        gap: 2px;
+        padding-left: 6px;
+    }
+
+    .app-shell[data-dm-card-size='compact'] .dm-chat-tools .icon-button {
+        width: 30px;
+        height: 30px;
+    }
+}
