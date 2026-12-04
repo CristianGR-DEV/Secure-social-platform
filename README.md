@@ -2,7 +2,7 @@
 
 Corebite es una plataforma web de comunicación para comunidades cerradas. La beta prioriza chats privados, voz individual y una experiencia sencilla, ligera y protegida mediante seguridad de cuentas, conexiones y datos almacenados. E2EE no forma parte de la beta inicial.
 
-Este README reúne el alcance y la planificación del proyecto. Describe lo que se quiere construir; no afirma que una función esté terminada. El avance real se registra en los Issues y en GitHub Projects.
+Este README resume el estado del prototipo y el alcance previsto para la beta. Las tareas y sus criterios de aceptación se siguen en GitHub Projects.
 
 ## Enlaces y seguimiento
 
@@ -14,6 +14,23 @@ Este README reúne el alcance y la planificación del proyecto. Describe lo que 
 - Issues CORE-01 a CORE-31: https://github.com/CristianGR-DEV/Secure-social-platform/issues
 
 En GitHub Projects se gestionan el estado, Sprint, módulo, prioridad, fechas y esfuerzo estimado de cada tarea. Las vistas deben reflejar el estado real del trabajo.
+
+## Estado del prototipo · 4 de diciembre de 2026
+
+| Área | Qué se puede probar en la copia local |
+| --- | --- |
+| Cuenta y perfil | Registro, inicio y cierre de sesión. Cada cuenta puede editar su nombre, foto, descripción y actividad reciente, y elegir entre cuatro estados de presencia. |
+| Amistades | El inicio muestra los amigos activos. Al escribir en el buscador aparecen coincidencias por nombre. Para enviar una solicitud hace falta el código de seis dígitos que comparte la otra persona. Las solicitudes se pueden aceptar, ignorar o rechazar desde Notificaciones. |
+| Mensajes privados | Dos amigos pueden enviarse texto y volver a abrir su historial tras recargar. La bandeja muestra primero la conversación con actividad más reciente, junto al último mensaje y los mensajes sin leer. Las novedades se consultan periódicamente mientras la página está visible. |
+| Historial por días | El servidor guarda cada mensaje bajo la fecha local de quien lo envía y conserva el instante exacto. Quien lee ve un separador punteado con su propia fecha local en formato día/mes/año. El primer mensaje tras la medianoche abre el día. Los días sin actividad se omiten. |
+| Apariencia general | Hay 36 paletas nuevas en seis familias, además de los tres temas originales y una paleta personalizable. Se pueden mover los paneles. La selección general se recuerda en el navegador. |
+| Apariencia del chat | Clásico y Tarjeta agrupan mensajes consecutivos del mismo autor si transcurre menos de un minuto entre ellos, hasta diez minutos desde el primero y dentro del mismo día. Burbuja presenta cada mensaje por separado. Cada conversación admite imagen o GIF de fondo fijo, tipografía y colores independientes para cada interlocutor. La hora toma el color del texto. Clásico y Tarjeta permiten activar el avatar en cada mensaje. Burbuja siempre lo oculta. |
+
+**Dónde quedan los datos.** El prototipo usa sesiones PHP y archivos JSON para cuentas e historiales. El servidor comprueba la amistad mutua al acceder al chat privado. Las preferencias visuales del chat y sus fondos se guardan en el navegador y están asociados a la cuenta y a la conversación. Los canales de los servidores de muestra guardan un historial individual por cuenta.
+
+**Trabajo pendiente para la beta.** Entre las tareas abiertas están el bloqueo de usuarios, la paginación y la sincronización en tiempo real, el almacenamiento en PostgreSQL, las llamadas de voz y las pruebas completas en los navegadores objetivo. [Backlog del proyecto](https://github.com/users/CristianGR-DEV/projects/1/views/1).
+
+Archivos principales: [php/](php/), [Media/CSS/](Media/CSS/), [Media/JS/](Media/JS/), [Media/SVG/](Media/SVG/), [Index.html](Index.html) y [terminos.html](terminos.html).
 
 ## Visión y objetivos
 
@@ -265,16 +282,3 @@ HTTPS protege la conexión; Argon2id, autorización por conversación, límites 
 - [CORE-13 · Evaluar E2EE para mensajes privados](https://github.com/CristianGR-DEV/Secure-social-platform/issues/13) — estudiar recuperación/dispositivos; E2EE de archivos queda fuera de la decisión actual.
 - Servidores privados, roles, permisos y canales; al salir, la membresía y permisos se reinician si se invita de nuevo. El contenido anterior permanece para los miembros y vuelve a ser visible para quien reingresa, aunque se reinicien sus permisos.
 - Vídeo 1:1 y cliente de escritorio Linux.
-
-### Prototipo local actual (2026-11-12)
-
-El prototipo actual ya reemplaza las páginas estáticas de acceso y cuenta por páginas PHP, y contiene:
-
-- Registro, inicio y cierre de sesión con sesiones PHP y datos de cuenta en JSON local.
-- Perfil de cuenta y una interfaz de chat de muestra con navegación de servidores, canales y mensajes directos.
-- Búsqueda local en conversaciones, personalización de tema y posiciones de paneles, además de ajustes visuales por conversación.
-- Maquetación responsive para escritorio, tablet y móvil, con iconos SVG locales.
-
-La interfaz, los mensajes, los contactos, los canales y varias acciones siguen siendo de muestra. Mensajería persistente, amistades, perfiles editables, llamadas, base de datos y CI aún no están implementados. Los archivos locales de cuentas y sesiones se excluyen del repositorio.
-
-Archivos principales: [php/](php/), [Media/CSS/](Media/CSS/), [Media/JS/](Media/JS/), [Media/SVG/](Media/SVG/), [Index.html](Index.html) y [terminos.html](terminos.html).
