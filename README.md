@@ -4,6 +4,26 @@ Corebite es una plataforma web de comunicación para comunidades cerradas. La be
 
 Este README resume el estado del prototipo y el alcance previsto para la beta. Las tareas y sus criterios de aceptación se siguen en GitHub Projects.
 
+## Documentación del Proyecto Final de DAW
+
+Corebite está pensado para grupos que quieren conversar desde el navegador y administrar sus propios datos. El recorrido principal de la demostración consiste en registrar dos cuentas, intercambiar un código de amistad, aceptar la solicitud y comprobar que el chat conserva los mensajes al cerrar y volver a abrir la sesión.
+
+| Documento | Pregunta que responde |
+| --- | --- |
+| [Estudio de viabilidad](ESTUDIO_VIABILIDAD.md) | ¿Qué parte del proyecto cabe en el calendario, con qué tecnologías y bajo qué condiciones puede abrirse la beta? |
+| [Análisis de riesgos](ANALISIS_RIESGOS.md) | ¿Qué puede comprometer la entrega, cómo se detectaría y qué haría el responsable del proyecto? |
+
+### Probar el prototipo en local
+
+Desde la raíz de una copia de pruebas, con PHP 8.2, las extensiones `mbstring` y `fileinfo` y un directorio de datos escribible, se puede iniciar el servidor de desarrollo. Este ejemplo de PowerShell usa el PHP de XAMPP y una carpeta de datos independiente de las cuentas habituales.
+
+```powershell
+$env:COREBITE_DATA_DIR = Join-Path $env:LOCALAPPDATA 'Corebite-DAW-demo'
+& 'C:\xampp\php\php.exe' -S 127.0.0.1:8080 dev-router.php
+```
+
+Abre [Corebite en el navegador local](http://127.0.0.1:8080/). Para probar la amistad y los mensajes con dos cuentas a la vez, utiliza dos perfiles de navegador. Las cuentas e historiales de esta demostración permanecen en la carpeta elegida. Las fotos de perfil que se suban se guardan en la carpeta de imágenes de la copia local.
+
 ## Enlaces y seguimiento
 
 - Repositorio: https://github.com/CristianGR-DEV/Secure-social-platform
@@ -142,7 +162,7 @@ La duración prevista es de cuatro semanas por Sprint. El cierre tiene dos seman
 | Sprint 5 | 2027-02-21 a 2027-03-20 | Personalización avanzada, seguridad y pruebas | CORE-21 a CORE-25 | 48 h |
 | Sprint 6 | 2027-03-21 a 2027-04-17 | Despliegue, rendimiento y documentación | CORE-26 a CORE-29 | 34 h |
 | Cierre | 2027-04-18 a 2027-05-01 | Validación, release y exposición | CORE-30 | 12 h |
-| **Total beta** |  |  | **29 Issues planificados + 1 idea posterior** | **270 h provisionales** |
+| **Total beta** |  |  | **29 Issues planificados + 2 ideas posteriores** | **270 h provisionales** |
 
 Las 270 horas son una suma provisional tras sacar CORE-13 de la beta. Las estimaciones de CORE-03, CORE-11 y CORE-12 deben revisarse para la solución propia; también hay que confirmar que la PWA queda cubierta. Voz está prevista; el vídeo 1:1 queda para después de la beta y el cliente de escritorio Linux se pospone. Se recomienda reservar un 15–20% para imprevistos. La fecha objetivo de beta es el 1 de mayo de 2027, no una garantía.
 
