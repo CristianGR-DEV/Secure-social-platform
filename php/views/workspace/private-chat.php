@@ -35,6 +35,8 @@ if (!isset($account)) {
                     class="icon-button"
                     type="button"
                     id="dm-search-toggle"
+                    aria-controls="dm-search-popover"
+                    aria-expanded="false"
                     aria-label="Buscar en conversación"
                     title="Buscar"
                 >
@@ -51,6 +53,16 @@ if (!isset($account)) {
                     <span class="svg-icon icon-phone" aria-hidden="true"></span>
                 </button>
                 <button
+                    class="icon-button dm-tools-profile"
+                    type="button"
+                    data-open-contact-profile
+                    aria-haspopup="dialog"
+                    aria-label="Ver perfil completo"
+                    title="Ver perfil completo"
+                >
+                    <span class="svg-icon icon-user" aria-hidden="true"></span>
+                </button>
+                <button
                     class="icon-button"
                     type="button"
                     id="dm-chat-settings-open"
@@ -59,16 +71,8 @@ if (!isset($account)) {
                 >
                     <span class="svg-icon icon-settings" aria-hidden="true"></span>
                 </button>
-                <button
-                    class="icon-button"
-                    type="button"
-                    id="dm-conversation-jump"
-                    aria-label="Ir a los mensajes"
-                    title="Ir a los mensajes"
-                >
-                    <span class="svg-icon icon-messages" aria-hidden="true"></span>
-                </button>
             </div>
+            <button type="button" class="dm-full-profile" id="dm-full-profile" data-open-contact-profile aria-haspopup="dialog">Ver perfil completo</button>
         </section>
     </div>
     <section class="message-scroll dm-message-scroll" id="dm-message-scroll" aria-label="Mensajes privados">

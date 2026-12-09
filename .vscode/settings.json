@@ -1,0 +1,6 @@
+{
+  "beads-git-graph.fetchOnGraphRefresh": true,
+  "beads-git-graph.preferMainBranchByDefault": true,
+  "beads-git-graph.initialLoadCommits": 300,
+  "gitlens.views.scm.grouped.default": "auto"
+}

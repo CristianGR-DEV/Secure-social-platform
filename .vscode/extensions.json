@@ -1,5 +1,8 @@
 {
   "recommendations": [
-    "bmewburn.vscode-intelephense-client"
+    "bmewburn.vscode-intelephense-client",
+    "toppymicroservices.beads-git-graph",
+    "eamodio.gitlens",
+    "github.vscode-pull-request-github"
   ]
 }

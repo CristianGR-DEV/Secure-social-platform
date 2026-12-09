@@ -374,40 +374,52 @@ $activities = is_array($account['recent_activities'] ?? null)
                 </div>
             </fieldset>
             <label class="check-setting">
-                <input type="checkbox" id="show-members" checked />
+                <input class="cb-switch" type="checkbox" role="switch" id="show-members" checked />
                 <span class="svg-icon icon-users" aria-hidden="true"></span>
                 Mostrar lista de miembros
             </label>
-            <h3 class="settings-section-heading">Tamaño de la tarjeta en chats privados</h3>
+            <h3 class="settings-section-heading">Vista de la tarjeta en chats privados</h3>
             <fieldset
                 class="settings-choice-group dm-card-size-group"
-                aria-label="Tamaño de la tarjeta del usuario en chats privados"
+                aria-label="Vista de la tarjeta del usuario en chats privados"
             >
-                <legend class="visually-hidden">Elige entre tamaño normal y reducido</legend>
-                <div class="dm-card-size-grid">
-                    <label class="layout-choice dm-card-size-choice is-selected" data-dm-card-choice>
+                <legend class="visually-hidden">Elige la vista de la tarjeta del contacto</legend>
+                <div class="layout-choice-grid">
+                    <label class="layout-choice is-selected" data-dm-card-choice>
                         <input type="radio" name="dm-card-size" value="standard" checked />
-                        <span class="dm-card-size-preview" data-preview-size="standard" aria-hidden="true">
-                            <i></i>
-                            <i></i>
-                            <b></b>
-                        </span>
+                        <svg class="layout-mini" viewBox="0 0 100 50" aria-hidden="true" focusable="false">
+                            <rect class="mini-shell" x="2" y="2" width="96" height="46" rx="4" />
+                            <rect class="mini-channels is-target" x="5" y="5" width="90" height="18" rx="2" />
+                            <rect class="mini-chat" x="5" y="26" width="90" height="19" rx="2" />
+                            <path class="mini-lines" d="M11 32h45M11 38h61" />
+                        </svg>
                         <span>
-                            <strong>Normal</strong>
-                            <small>Diseño actual · predeterminado</small>
+                            <strong>Estándar</strong>
+                            <small>Ficha completa sobre el chat</small>
                         </span>
                     </label>
-                    <label class="layout-choice dm-card-size-choice" data-dm-card-choice>
+                    <label class="layout-choice" data-dm-card-choice>
                         <input type="radio" name="dm-card-size" value="compact" />
-                        <span class="dm-card-size-preview" data-preview-size="compact" aria-hidden="true">
-                            <i></i>
-                            <i></i>
-                            <b></b>
-                        </span>
+                        <svg class="layout-mini" viewBox="0 0 100 50" aria-hidden="true" focusable="false">
+                            <rect class="mini-shell" x="2" y="2" width="96" height="46" rx="4" />
+                            <rect class="mini-channels is-target" x="5" y="5" width="90" height="7" rx="2" />
+                            <rect class="mini-chat" x="5" y="15" width="90" height="30" rx="2" />
+                            <path class="mini-lines" d="M11 21h45M11 28h65M11 35h53M11 41h36" />
+                        </svg>
                         <span>
                             <strong>Reducido</strong>
                             <small>Perfil y controles en una fila</small>
                         </span>
+                    </label>
+                    <label class="layout-choice" data-dm-card-choice>
+                        <input type="radio" name="dm-card-size" value="sidebar" />
+                        <svg class="layout-mini" viewBox="0 0 100 50" aria-hidden="true" focusable="false">
+                            <rect class="mini-shell" x="2" y="2" width="96" height="46" rx="4" />
+                            <rect class="mini-channels is-target" x="68" y="5" width="27" height="40" rx="2" />
+                            <rect class="mini-chat" x="5" y="5" width="60" height="40" rx="2" />
+                            <path class="mini-lines" d="M11 14h33M11 21h44M11 28h38M11 35h26" />
+                        </svg>
+                        <span><strong>Lateral</strong><small>Perfil a la derecha del chat</small></span>
                     </label>
                 </div>
             </fieldset>

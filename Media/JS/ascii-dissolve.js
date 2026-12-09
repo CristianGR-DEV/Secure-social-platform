@@ -67,10 +67,11 @@
         heading.append(original, clone);
         heading.classList.add('ascii-title-active');
 
-        const order = [...letters].sort((a, b) => hash(letters.indexOf(a)) - hash(letters.indexOf(b)));
+        const order = letters.map((letter, index) => ({ letter, rank: hash(index) }));
+        order.sort((a, b) => a.rank - b.rank);
         const stagger = Math.min(32, 1250 / Math.max(order.length, 1));
         const now = performance.now();
-        order.forEach((letter, index) => {
+        order.forEach(({ letter }, index) => {
             letter.dataset.start = String(index * stagger);
         });
         active.add({ heading, original, clone, letters, started: now, stagger, duration: 460 });
@@ -94,7 +95,8 @@
                 if (elapsed < state.duration) {
                     complete = false;
                     const cycle = Math.floor(elapsed / 42);
-                    letter.textContent = symbols[hash(index + cycle * 7) % symbols.length];
+                    const symbol = symbols[hash(index + cycle * 7) % symbols.length];
+                    if (letter.textContent !== symbol) letter.textContent = symbol;
                     return;
                 }
                 letter.textContent = letter.dataset.final;

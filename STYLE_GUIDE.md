@@ -99,3 +99,21 @@ Las variables heredadas `--color-primario`, `--color-terciario`, `--fondo-crista
 - **2026-11-13:** unifica el diseño de las barras de desplazamiento con carril oscuro y deslizador fino en tonos de acento; corrige las fotos de avatar para que llenen el círculo sin deformarse, oculten la inicial cuando hay foto y no muestren un fondo morado detrás.
 
 - **2026-11-30:** cada chat privado permite elegir su fondo y configurar por separado los mensajes propios y recibidos. Cada lado tiene vista previa, estilo clásico, tarjeta o burbuja, colores de texto, relleno y borde, y borde automático, continuo, discontinuo o desactivado. Restablecer un lado recupera los colores del tema. Las preferencias se guardan por cuenta y conversación en el navegador.
+
+- En chats privados, el portapapeles aparece junto al bocadillo por el lado que mira al centro del chat. En el estilo clásico, solo la fila seleccionada o enfocada reserva espacio para el botón. Los canales conservan su carril derecho. El botón utiliza el acento del tema activo. El botón también se revela con el foco de teclado y muestra una marca de verificación al completar la copia.
+
+- Para cada preferencia de activar o desactivar, usa un input de tipo checkbox con la clase `cb-switch`, el rol `switch` y una etiqueta asociada. La X indica desactivado y la marca indica activado. El interruptor hereda el acento del tema, admite la barra espaciadora y respeta el estado deshabilitado.
+
+- El fondo ASCII calcula únicamente las filas visibles. El patrón conserva sus coordenadas en el documento al desplazarse, incluso con movimiento reducido.
+
+- La vista Lateral de los chats privados reúne identidad, estado, presentación y actividad a la derecha. En pantallas estrechas la cabecera da acceso al perfil completo.
+
+- En la vista Lateral, Buscar, Llamar y Ajustes comparten una burbuja centrada sobre el historial. El buscador se expande dentro de ella y el historial se desplaza por separado.
+
+- Las miniaturas de vista del perfil usan el mismo marco de chat: el mismo componente de los selectores de posición resalta la ficha en Estándar, Reducido y Lateral y representa la conversación con líneas. La altura y la posición de la ficha distinguen las tres opciones.
+
+- En Estándar y Reducido, el icono de usuario entre Llamar y Ajustes abre el perfil completo del contacto activo. Lateral ofrece esta acción al pie de su tarjeta.
+
+- Buscar amigos, Servidores públicos y Notificaciones comparten un solo fondo ASCII sobre el color base del tema. Sus paneles son translúcidos y el contenido se desplaza por encima del fondo.
+
+- Las pestañas translúcidas del directorio se colocan juntas, con una separación de 2 px y sin solaparse. La cabecera permanece sobre el contenido en móvil y el carril reserva margen para el contorno del logo.

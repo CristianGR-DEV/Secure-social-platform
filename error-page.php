@@ -51,8 +51,8 @@ $pageMessage = $isNotFound
             </a>
             <p class="error-signature" aria-hidden="true">TU GENTE, SIEMPRE CERCA.</p>
         </main>
-        <script src="/Media/JS/ascii-background.js?v=20261113-2" defer></script>
-        <script src="/Media/JS/ascii-dissolve.js?v=20261113-4" defer></script>
+        <script src="/Media/JS/ascii-background.js?v=viewport1" defer></script>
+        <script src="/Media/JS/ascii-dissolve.js?v=perf1" defer></script>
         <script src="/Media/JS/error-page.js?v=20261113-6" defer></script>
     </body>
 </html>

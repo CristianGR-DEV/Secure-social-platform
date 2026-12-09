@@ -136,15 +136,20 @@ function with_accounts(callable $callback): mixed
         if (!is_array($accounts)) {
             throw new RuntimeException('El archivo de cuentas JSON no tiene un formato válido.');
         }
-        $used = array_fill_keys(array_column($accounts, 'friend_code'), true);
-        foreach ($accounts as &$entry) {
+        $original = $accounts;
+        $used = null;
+        foreach ($accounts as $index => $entry) {
             if (!isset($entry['friend_code'])) {
-                $entry['friend_code'] = new_friend_code($used);
-                $used[$entry['friend_code']] = true;
+                $used ??= array_fill_keys(array_column($accounts, 'friend_code'), true);
+                $code = new_friend_code($used);
+                $accounts[$index]['friend_code'] = $code;
+                $used[$code] = true;
             }
         }
-        unset($entry);
         $result = $callback($accounts);
+        if ($accounts === $original && $raw !== false) {
+            return $result;
+        }
         $json = json_encode($accounts, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         if ($raw === $json . PHP_EOL) {
             return $result;
@@ -158,6 +163,12 @@ function with_accounts(callable $callback): mixed
         flock($lock, LOCK_UN);
         fclose($lock);
     }
+}
+
+function has_incoming_friend_request(array $account, string $sender): bool
+{
+    return in_array($sender, $account['friend_requests'] ?? [], true)
+        || in_array($sender, $account['ignored_requests'] ?? [], true);
 }
 
 /* -------------------- Historial y perfiles visibles -------------------- */

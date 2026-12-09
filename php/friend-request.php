@@ -46,14 +46,14 @@ $result = with_accounts(static function (array &$accounts) use ($sender, $target
         $accounts[$from]['invite_code_failures'] = $failures;
         return ['error' => 422];
     }
-    $incoming = in_array($target, $accounts[$from]['friend_requests'] ?? [], true);
+    $incoming = has_incoming_friend_request($accounts[$from], $target);
     if (in_array($target, $accounts[$from]['friends'] ?? [], true)) {
         return ['friends' => true];
     }
     if (in_array($sender, $accounts[$to]['dismissed_requests'] ?? [], true)) {
         return ['incoming' => false];
     }
-    if (!$incoming && !in_array($sender, $accounts[$to]['friend_requests'] ?? [], true)) {
+    if (!$incoming && !has_incoming_friend_request($accounts[$to], $sender)) {
         $accounts[$to]['friend_requests'][] = $sender;
         $accounts[$to]['request_keys'][$sender] = bin2hex(random_bytes(12));
     }

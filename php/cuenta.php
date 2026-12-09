@@ -16,7 +16,7 @@ $account = require_login();
         <title>Cuenta | Corebite</title>
         <link rel="stylesheet" href="../Media/CSS/site-footer.css?v=20261112-footer3" />
         <link rel="stylesheet" href="../Media/CSS/site-cursor.css?v=20261112-cursor2" />
-        <link rel="stylesheet" href="../Media/CSS/design-system.css?v=20261113-design8" />
+        <link rel="stylesheet" href="../Media/CSS/design-system.css?v=switch1" />
     </head>
     <body class="container auth-landing site-shell">
         <canvas class="ascii-background" data-ascii-background aria-hidden="true"></canvas>
@@ -153,7 +153,7 @@ $account = require_login();
                                 <fieldset>
                                     <legend>Paneles</legend>
                                     <label class="preference-check" for="account-show-members">
-                                        <input type="checkbox" id="account-show-members" />
+                                        <input class="cb-switch" type="checkbox" role="switch" id="account-show-members" />
                                         Mostrar el panel lateral de miembros o contacto
                                     </label>
                                 </fieldset>
@@ -172,8 +172,8 @@ $account = require_login();
         </main>
 
         <footer class="site-footer" data-site-footer aria-label="Pie de página de Corebite"></footer>
-        <script src="../Media/JS/ascii-background.js?v=20261113-1" defer></script>
-        <script src="../Media/JS/ascii-dissolve.js?v=20261113-3" defer></script>
+        <script src="../Media/JS/ascii-background.js?v=viewport1" defer></script>
+        <script src="../Media/JS/ascii-dissolve.js?v=perf1" defer></script>
         <script src="../Media/JS/site-footer.js" defer></script>
     </body>
 </html>

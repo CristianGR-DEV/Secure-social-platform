@@ -444,7 +444,7 @@ footer {
             opacity 0.18s ease;
     }
 
-    nav {
+    #menu-check ~ nav {
         display: none;
         position: absolute;
         top: calc(100% + 0.4rem);

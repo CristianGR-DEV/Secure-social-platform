@@ -379,8 +379,8 @@ $startInRegistration = ($_GET['mode'] ?? '') === 'register';
             </div>
         </main>
         <footer class="site-footer" data-site-footer aria-label="Pie de página de Corebite"></footer>
-        <script src="../Media/JS/ascii-background.js?v=20261113-3" defer></script>
-        <script src="../Media/JS/ascii-dissolve.js?v=20261113-3" defer></script>
+        <script src="../Media/JS/ascii-background.js?v=viewport1" defer></script>
+        <script src="../Media/JS/ascii-dissolve.js?v=perf1" defer></script>
         <script src="../Media/JS/site-footer.js" defer></script>
         <script src="../Media/JS/password-visibility.js?v=20261113-1" defer></script>
         <script src="../Media/JS/birthdate-picker.js?v=20261113-2" defer></script>

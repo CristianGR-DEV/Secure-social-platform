@@ -4,12 +4,16 @@
     const panels = [...home.querySelectorAll('[data-folder-panel]')];
     const bell = document.querySelector('#home-bell');
     const inbox = document.querySelector('#home-inbox');
+    const ignoredSection = document.querySelector('#home-inbox-ignored');
+    const ignoredList = document.querySelector('#ignored-requests-list');
     const feedback = document.querySelector('#inbox-feedback');
     let active = 'people';
     let version = 0;
     let displayed = '';
     let unread = new Set();
     let marking = false;
+    let dmVersions = {};
+    const requestButtons = [...home.querySelectorAll('[data-request-to]')];
     const dmCounts = Object.fromEntries(
         Object.entries(JSON.parse(document.querySelector('#dm-examples').textContent)).map(
             ([id, history]) => [id, history.length]
@@ -57,6 +61,7 @@
             method: 'POST',
             body: new URLSearchParams({
                 action,
+                dm_versions: JSON.stringify(dmVersions),
                 dm_counts: JSON.stringify(dmCounts),
                 csrf: document.querySelector('#csrf-token').value,
                 ...extra
@@ -77,11 +82,15 @@
         const title = document.createElement('strong');
         title.textContent = entry.name;
         const caption = document.createElement('small');
-        caption.textContent =
-            entry.kind === 'request' ? 'Te ha enviado una solicitud de amistad' : 'Ha aceptado tu solicitud';
+        const ignored = entry.kind === 'ignored';
+        caption.textContent = ignored
+            ? 'Solicitud de amistad ignorada'
+            : entry.kind === 'request'
+              ? 'Te ha enviado una solicitud de amistad'
+              : 'Ha aceptado tu solicitud';
         identity.append(title, caption);
         row.append(avatar, identity);
-        if (entry.kind === 'request') {
+        if (entry.kind === 'request' || ignored) {
             const actions = document.createElement('div');
             actions.className = 'inbox-actions';
             for (const [action, label] of Object.entries({
@@ -92,12 +101,22 @@
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.textContent = label;
+                button.dataset.inboxAction = action;
+                if (action === 'ignore') button.setAttribute('aria-pressed', String(ignored));
                 button.addEventListener('click', async () => {
+                    if (ignored && action === 'ignore') return;
+                    const restoreFocus = document.activeElement === button;
                     for (const control of actions.children) control.disabled = true;
                     try {
                         const data = await request(action, { sender: entry.sender, key: entry.key });
                         version++;
                         render(data);
+                        if (restoreFocus && action === 'ignore') {
+                            [...ignoredList.children]
+                                .find((item) => item.dataset.key === entry.key)
+                                ?.querySelector('[data-inbox-action="ignore"]')
+                                ?.focus({ preventScroll: true });
+                        }
                         feedback.textContent = {
                             accept: 'Solicitud aceptada.',
                             ignore: 'Solicitud ignorada.',
@@ -120,32 +139,38 @@
         const contacts = new Set(data.contacts.map((contact) => 'account-' + contact.id));
         for (const id of Object.keys(dmCounts)) if (!contacts.has(id)) delete dmCounts[id];
         home.dispatchEvent(new CustomEvent('dm-friends-updated', { detail: data }));
+        dmVersions = data.versions || {};
         unread = new Set(data.unread);
         bell.hidden = !unread.size;
         bell.querySelector('b').textContent = String(unread.size);
         bell.setAttribute('aria-label', 'Notificaciones sin leer: ' + unread.size);
-        const signature = JSON.stringify(data.entries);
+        const signature = JSON.stringify([data.entries, data.ignored]);
         if (signature !== displayed) {
             observer.disconnect();
             displayed = signature;
             inbox.replaceChildren(...data.entries.map(card));
-            if (!data.entries.length) inbox.textContent = 'No tienes notificaciones.';
+            if (!data.entries.length) inbox.textContent = 'No tienes notificaciones nuevas.';
+            ignoredList.replaceChildren(...data.ignored.map(card));
+            ignoredSection.hidden = !data.ignored.length;
             for (const item of inbox.children) observer.observe(item);
         }
         const incoming = new Set(
-            data.entries.filter((entry) => entry.kind === 'request').map((entry) => entry.sender)
+            [...data.entries.filter((entry) => entry.kind === 'request'), ...data.ignored].map((entry) => entry.sender)
         );
-        for (const button of home.querySelectorAll('[data-request-to]')) {
+        const friends = new Set(data.friends);
+        const outgoing = new Set(data.outgoing);
+        for (const button of requestButtons) {
             const id = button.dataset.requestTo;
-            const label = data.friends.includes(id)
+            const label = friends.has(id)
                 ? 'Amigos'
                 : incoming.has(id)
                   ? 'Solicitud recibida'
-                  : data.outgoing.includes(id)
+                  : outgoing.has(id)
                     ? 'Solicitud enviada'
                     : '';
-            button.disabled = Boolean(label);
-            button.textContent = label || 'Enviar solicitud de amistad';
+            if (button.disabled !== Boolean(label)) button.disabled = Boolean(label);
+            const caption = label || 'Enviar solicitud de amistad';
+            if (button.textContent !== caption) button.textContent = caption;
         }
         markVisible();
     }

@@ -15,29 +15,35 @@
     let width = 0;
     let height = 0;
     let columns = 0;
-    let rows = 0;
-    let running = false;
+    let patternHeight = 0;
+    let frame = 0;
     let lastFrame = 0;
+    let dirty = true;
 
-    function getPageHeight() {
-        return Math.max(window.innerHeight, document.documentElement.scrollHeight);
+    // El lienzo solo ocupa la ventana. La cuadrícula usa coordenadas del documento.
+    if (!panel) canvas.style.position = 'fixed';
+
+    function invalidate() {
+        dirty = true;
+        if (!frame && !document.hidden && width && height) frame = requestAnimationFrame(draw);
     }
-
-    /* -------------------- Medidas del lienzo -------------------- */
 
     function resize() {
         const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-        width = panel ? panel.clientWidth : document.documentElement.clientWidth || window.innerWidth;
-        height = panel ? panel.clientHeight : getPageHeight();
-        canvas.width = Math.round(width * ratio);
-        canvas.height = Math.round(height * ratio);
+        width = panel ? panel.clientWidth : document.documentElement.clientWidth;
+        height = panel ? panel.clientHeight : window.innerHeight;
+        patternHeight = panel ? height : Math.max(height, document.documentElement.scrollHeight);
+        const pixelsWide = Math.round(width * ratio);
+        const pixelsHigh = Math.round(height * ratio);
+        if (canvas.width !== pixelsWide || canvas.height !== pixelsHigh) {
+            canvas.width = pixelsWide;
+            canvas.height = pixelsHigh;
+        }
         canvas.style.width = `${width}px`;
         canvas.style.height = `${height}px`;
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
         columns = Math.ceil(width / cellWidth);
-        rows = Math.ceil(height / cellHeight);
-        if (reducedMotion.matches) drawFrame(0);
-        else start();
+        invalidate();
     }
 
     /* -------------------- Dibujo y animación -------------------- */
@@ -47,9 +53,12 @@
         context.font = '12px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
         context.textBaseline = 'middle';
 
-        for (let row = 0; row < rows; row += 1) {
+        const offset = panel ? 0 : window.scrollY;
+        const firstRow = Math.max(0, Math.floor((offset - 12) / cellHeight));
+        const endRow = Math.min(Math.ceil(patternHeight / cellHeight), Math.ceil((offset + height + 12) / cellHeight));
+        for (let row = firstRow; row < endRow; row += 1) {
             const y = row * cellHeight + 4;
-            const ny = y / Math.max(height, 1);
+            const ny = y / patternHeight;
             for (let column = 0; column < columns; column += 1) {
                 const x = column * cellWidth + 3;
                 const nx = x / Math.max(width, 1);
@@ -70,54 +79,32 @@
                 const colorIndex = Math.floor((nx * 2 + ny + energy) * palette.length) % palette.length;
                 context.globalAlpha = alpha;
                 context.fillStyle = palette[colorIndex];
-                context.fillText(glyphs[glyphIndex], x, y);
+                context.fillText(glyphs[glyphIndex], x, y - offset);
             }
         }
         context.globalAlpha = 1;
     }
 
-    function start() {
-        if (running || document.hidden || !width || !height) return;
-        running = true;
-        requestAnimationFrame(draw);
-    }
-
     function draw(timestamp) {
-        if (document.hidden || !width || !height || reducedMotion.matches) {
-            running = false;
-            if (reducedMotion.matches) drawFrame(0);
-            return;
-        }
-        if (timestamp - lastFrame >= 42) {
+        frame = 0;
+        if (document.hidden || !width || !height) return;
+        if (dirty || timestamp - lastFrame >= 42) {
+            drawFrame(reducedMotion.matches ? 0 : timestamp * 0.00022);
             lastFrame = timestamp;
-            drawFrame(timestamp * 0.00022);
+            dirty = false;
         }
-        requestAnimationFrame(draw);
+        if (!reducedMotion.matches) frame = requestAnimationFrame(draw);
     }
 
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden) running = false;
-        else if (reducedMotion.matches) drawFrame(0);
-        else start();
+        if (document.hidden) {
+            cancelAnimationFrame(frame);
+            frame = 0;
+        } else invalidate();
     });
+    if (!panel) window.addEventListener('scroll', invalidate, { passive: true });
     window.addEventListener('resize', resize, { passive: true });
-    const pageSizeObserver = new ResizeObserver(() => {
-        if (panel) {
-            resize();
-            return;
-        }
-        const pageHeight = getPageHeight();
-        if (Math.abs(pageHeight - height) > 1) resize();
-    });
-    pageSizeObserver.observe(panel || document.body);
-    reducedMotion.addEventListener?.('change', () => {
-        if (reducedMotion.matches) {
-            running = false;
-            drawFrame(0);
-        } else {
-            start();
-        }
-    });
-
+    new ResizeObserver(resize).observe(panel || document.body);
+    reducedMotion.addEventListener('change', invalidate);
     resize();
 })();

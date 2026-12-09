@@ -5,6 +5,7 @@ if (!isset($account)) {
 }
 ?>
 <section class="chat-main friends-view" id="friends-view" aria-label="Inicio de Corebite" hidden>
+    <canvas class="friends-ascii" data-ascii-background="friends" aria-hidden="true"></canvas>
     <nav class="folder-tabs" aria-label="Secciones de inicio">
         <button type="button" data-folder="people" aria-current="page">Buscar amigos</button>
         <button type="button" data-folder="servers">Servidores públicos</button>
@@ -23,10 +24,13 @@ if (!isset($account)) {
     <section class="folder-content" data-folder-panel="inbox" hidden>
         <h2>Notificaciones</h2>
         <div id="home-inbox"></div>
+        <section id="home-inbox-ignored" aria-labelledby="ignored-requests-title" hidden>
+            <h3 id="ignored-requests-title">Ignoradas</h3>
+            <div id="ignored-requests-list"></div>
+        </section>
         <p role="status" id="inbox-feedback"></p>
     </section>
     <section class="folder-content" data-folder-panel="people">
-        <canvas class="friends-ascii" data-ascii-background="friends" aria-hidden="true"></canvas>
         <div class="people-toolbar">
             <h1 id="friends-title">
                 <span class="svg-icon icon-users" aria-hidden="true"></span>
@@ -79,10 +83,10 @@ if (!isset($account)) {
             </template>
             <div class="friend-results" hidden>
                 <?php foreach ($publicMembers as $member): if ($member['id'] === $account['id']) continue;
-                    $incoming = in_array($member['id'], $account['friend_requests'] ?? [], true);
+                    $incoming = has_incoming_friend_request($account, $member['id']);
                 ?>
                 <article class="friend-result" data-name="<?= h($member['username']) ?>" data-incoming="<?= $incoming ? '1' : '0' ?>" hidden>
-                    <img src="<?= h($member['avatar']) ?>" width="40" height="40" alt="" />
+                    <img loading="lazy" decoding="async" src="<?= h($member['avatar']) ?>" width="40" height="40" alt="" />
                     <div><strong><?= h($member['username']) ?></strong></div>
                     <button type="button" data-request-to="<?= h($member['id']) ?>" <?= $member['isFriend'] || $member['requested'] || $incoming ? 'disabled' : '' ?>><?= $member['isFriend'] ? 'Amigos' : ($incoming ? 'Solicitud recibida' : ($member['requested'] ? 'Solicitud enviada' : 'Enviar solicitud de amistad')) ?></button>
                 </article>

@@ -3,7 +3,7 @@
 .friends-view {
     padding: clamp(12px, 3vw, 36px);
     gap: 12px;
-    overflow-y: auto;
+    overflow: hidden;
 }
 
 .friends-view :is(h1, p) {
@@ -60,6 +60,8 @@
 }
 
 .friends-view {
+    background: var(--app-bg);
+    --folder-surface: color-mix(in srgb, var(--panel) 52%, transparent);
     --folder-edge: color-mix(in srgb, var(--accent) 55%, var(--line));
     gap: 0;
     isolation: isolate;
@@ -70,6 +72,7 @@
 .folder-tabs {
     display: flex;
     align-items: stretch;
+    gap: 2px;
     flex: none;
     padding: 6px 0 0;
 }
@@ -83,7 +86,7 @@
     border: var(--dotted);
     border-bottom: 0;
     border-radius: 15px 15px 0 0;
-    background: var(--panel-deep);
+    background: color-mix(in srgb, var(--panel-deep) 82%, transparent);
     color: var(--muted);
     font: inherit;
     overflow-wrap: anywhere;
@@ -108,36 +111,25 @@
         border-top-color 0.16s ease;
 }
 
-/* Las pestañas de la izquierda cubren a las siguientes. */
-.folder-tabs button:where(:nth-child(1)) {
-    z-index: 2;
-}
-
-.folder-tabs button:where(:nth-child(2)) {
-    z-index: 1;
-}
-
-.folder-tabs button + button {
-    margin-inline-start: clamp(-24px, -3vw, -12px);
-}
-
 .folder-content {
     position: relative;
     z-index: 1;
-    flex: 1 0 auto;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
     align-content: start;
     padding: clamp(12px, 2vw, 26px);
     border: var(--dotted);
     border-color: var(--folder-edge);
     border-radius: 0 9px 9px 9px;
-    background: var(--panel);
+    background: var(--folder-surface);
 }
 
 .folder-tabs button[aria-current] {
     z-index: 3;
     /* La unión se dibuja sin desplazar la pestaña ni su borde lateral. */
     border-color: var(--folder-edge);
-    background: var(--panel);
+    background: var(--folder-surface);
     color: var(--text);
     transform: none;
 }
@@ -148,7 +140,7 @@
     inset-inline: 0;
     top: 100%;
     height: 1px;
-    background: var(--panel);
+    background: var(--folder-surface);
 }
 
 @media (hover: hover) {
@@ -177,7 +169,8 @@
 }
 
 .folder-content,
-#home-inbox {
+#home-inbox,
+#ignored-requests-list {
     display: grid;
     gap: 12px;
 }
@@ -233,6 +226,41 @@
     display: flex;
     flex-wrap: wrap;
     gap: 5px;
+}
+
+#home-inbox-ignored {
+    margin-block-start: 8px;
+}
+
+#ignored-requests-title {
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 1rem;
+}
+
+.inbox-actions button:enabled {
+    cursor: pointer;
+}
+
+.inbox-actions button[aria-pressed='true'],
+.inbox-actions button:enabled:focus-visible {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 25%, var(--raised));
+}
+
+.inbox-actions:has(button:enabled:focus-visible:not([aria-pressed='true'])) button[aria-pressed='true']:not(:hover) {
+    border: var(--dotted);
+    background: var(--raised);
+}
+
+.inbox-actions:has(button:enabled:hover) button:not(:hover) {
+    border: var(--dotted);
+    background: var(--raised);
+}
+
+.inbox-actions button:enabled:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 25%, var(--raised));
 }
 
 .friend-query-row {
@@ -499,10 +527,6 @@
     #friends-view .folder-tabs button {
         font-size: 12px;
         padding-inline: 8px;
-    }
-
-    #friends-view .folder-tabs button + button {
-        margin-inline-start: -4px;
     }
 
     .people-toolbar {

@@ -33,19 +33,28 @@ $result = with_accounts(static function (array &$accounts) use ($user, $action):
     }
     $me = &$accounts[$indices[$user]];
     $pending = $me['friend_requests'] ?? [];
+    $ignored = $me['ignored_requests'] ?? [];
     $keys = $me['request_keys'] ?? [];
     if (in_array($action, ['ignore', 'accept', 'reject'], true)) {
         $other = $_POST['sender'] ?? null;
         if (
             !is_string($other) ||
             !isset($indices[$other]) ||
-            !in_array($other, $pending, true) ||
+            !has_incoming_friend_request($me, $other) ||
             ($_POST['key'] ?? '') !== ($keys[$other] ?? $other)
         ) {
             return null;
         }
         $me['friend_requests'] = $pending = array_values(array_diff($pending, [$other]));
-        unset($me['request_keys'][$other]);
+        if ($action === 'ignore') {
+            if (!in_array($other, $ignored, true)) {
+                $ignored[] = $other;
+                $me['ignored_requests'] = $ignored;
+            }
+        } else {
+            $me['ignored_requests'] = $ignored = array_values(array_diff($ignored, [$other]));
+            unset($me['request_keys'][$other]);
+        }
         if ($action === 'reject') {
             $me['dismissed_requests'][] = $other;
         }
@@ -76,7 +85,14 @@ $result = with_accounts(static function (array &$accounts) use ($user, $action):
     foreach ($me['friend_notices'] ?? [] as $key => $sender) {
         $add($key, $sender, 'accepted');
     }
+    // Ignoradas quedan visibles en su sección, pero no vuelven a encender el aviso.
     $current = array_column($entries, 'key');
+    $activeEntries = $entries;
+    $entries = [];
+    foreach ($ignored as $sender) {
+        $add($keys[$sender] ?? $sender, $sender, 'ignored');
+    }
+    $ignoredEntries = $entries;
     $seen = $me['seen_notices'] ?? [];
     if ($action === 'seen' && is_string($_POST['keys'] ?? null)) {
         $seen = array_merge($seen, explode(',', $_POST['keys']));
@@ -86,7 +102,7 @@ $result = with_accounts(static function (array &$accounts) use ($user, $action):
     $outgoing = [];
     foreach ($accounts as $peer) {
         if (
-            in_array($user, $peer['friend_requests'] ?? [], true) ||
+            has_incoming_friend_request($peer, $user) ||
             in_array($user, $peer['dismissed_requests'] ?? [], true)
         ) {
             $outgoing[] = $peer['id'];
@@ -98,6 +114,8 @@ $result = with_accounts(static function (array &$accounts) use ($user, $action):
     if (!is_array($counts)) {
         $counts = [];
     }
+    $knownVersions = json_decode(is_string($_POST['dm_versions'] ?? null) ? $_POST['dm_versions'] : '{}', true);
+    $versions = [];
     foreach ($me['friends'] ?? [] as $id) {
         if (
             $id !== $user &&
@@ -106,20 +124,29 @@ $result = with_accounts(static function (array &$accounts) use ($user, $action):
         ) {
             $contact = $accounts[$indices[$id]];
             $contacts[] = public_member_profile($contact);
-            $days = chat_days(chat_history_path('dm', $user, $id));
-            $count =
-                count($me['dm_example_outbox'][$id] ?? []) +
-                count($contact['dm_example_outbox'][$user] ?? []) +
-                array_sum(array_map('count', $days));
-            if ($count !== ($counts['account-' . $id] ?? 0)) {
+            $key = 'account-' . $id;
+            $path = chat_history_path('dm', $user, $id);
+            // chat_store publica cada ampliación mediante un cambio atómico de archivo.
+            clearstatcache(true, $path);
+            $stat = is_file($path) ? stat($path) : false;
+            $legacyCount = count($me['dm_example_outbox'][$id] ?? []) + count($contact['dm_example_outbox'][$user] ?? []);
+            $versions[$key] = implode('-', [$stat['ino'] ?? 0, $stat['size'] ?? 0, $stat['mtime'] ?? 0, $legacyCount]);
+            if (is_array($knownVersions) && ($knownVersions[$key] ?? null) === $versions[$key]) {
+                continue;
+            }
+            $days = chat_days($path);
+            $count = $legacyCount + array_sum(array_map('count', $days));
+            if ($count !== ($counts[$key] ?? 0)) {
                 $histories['account-' . $id] = dm_preview_history($me, $contact, $days);
             }
         }
     }
     return [
         'histories' => $histories,
+        'versions' => $versions,
         'contacts' => $contacts,
-        'entries' => $entries,
+        'entries' => $activeEntries,
+        'ignored' => $ignoredEntries,
         'unread' => array_values(array_diff($current, $me['seen_notices'])),
         'friends' => $me['friends'] ?? [],
         'outgoing' => $outgoing

@@ -525,6 +525,8 @@
         flex-direction: column;
         align-items: center;
         gap: inherit;
+        box-sizing: border-box;
+        padding-block: 5px;
         overflow-y: auto;
     }
 

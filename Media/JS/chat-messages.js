@@ -62,5 +62,69 @@ export function makeMessageRow(authorName, text, sentAt, avatarSrc) {
     meta.append(name, timestamp);
     content.append(meta, message);
     row.append(avatar, content);
+    addCopyButton(row);
     return row;
 }
+
+
+async function copyMessageText(text) {
+    if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return;
+    }
+    // El servidor de desarrollo también se usa por HTTP desde el móvil.
+    const previous = document.activeElement;
+    const field = document.createElement('textarea');
+    field.className = 'visually-hidden';
+    field.value = text;
+    field.readOnly = true;
+    document.body.append(field);
+    try {
+        field.select();
+        if (!document.execCommand('copy')) throw new Error('copy');
+    } finally {
+        field.remove();
+        previous?.focus({ preventScroll: true });
+    }
+}
+
+let activeRow;
+function selectRow(row) {
+    if (row === activeRow) return;
+    activeRow?.classList.remove('show-copy');
+    activeRow = row;
+    row?.classList.add('show-copy');
+}
+
+function addCopyButton(row) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'message-copy';
+    function label(value) {
+        button.title = value;
+        button.setAttribute('aria-label', value);
+    }
+    label('Copiar mensaje');
+    let timer;
+    button.addEventListener('click', async () => {
+        try {
+            await copyMessageText(row.querySelector('.message-body p').textContent);
+            button.classList.add('is-copied');
+            label('Mensaje copiado');
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+                button.classList.remove('is-copied');
+                label('Copiar mensaje');
+            }, 1800);
+        } catch {
+            window.dispatchEvent(new Event('message-copy-failed'));
+        }
+    });
+    row.querySelector('.message-body').append(button);
+}
+
+document.querySelectorAll('#sample-channel-messages .message').forEach(addCopyButton);
+document.addEventListener('click', event => {
+    const row = event.target.closest('.message-list .message, .dm-message-group');
+    selectRow(row?.matches('.dm-message-group') ? row.querySelector('.message:not([hidden])') : row);
+});

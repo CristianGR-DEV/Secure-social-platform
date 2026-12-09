@@ -33,7 +33,7 @@ $publicMembers = with_accounts(static function (array &$accounts) use ($account,
             }
         }
         $members[] = public_member_profile($entry) + [
-            'requested' => in_array($account['id'], $entry['friend_requests'] ?? [], true),
+            'requested' => has_incoming_friend_request($entry, $account['id']),
             'isFriend' => $isFriend
         ];
     }
@@ -82,19 +82,19 @@ $messages = [
         <meta name="theme-color" content="#17191f" />
         <title>Chat | Corebite</title>
         <link rel="icon" href="../Media/SVG/corebite-mark.svg?v=20261112" type="image/svg+xml" />
-        <link rel="stylesheet" href="../Media/CSS/estilo.css?v=20261113-scrollbars1" />
+        <link rel="stylesheet" href="../Media/CSS/estilo.css?v=mobile-nav1" />
         <link rel="stylesheet" href="../Media/CSS/workspace.css?v=sections1" />
-        <link rel="stylesheet" href="../Media/CSS/workspace-messages.css?v=sections1" />
+        <link rel="stylesheet" href="../Media/CSS/workspace-messages.css?v=dm-spacing-card-avatars1" />
         <link rel="stylesheet" href="../Media/CSS/workspace-account.css?v=sections1" />
         <link rel="stylesheet" href="../Media/CSS/workspace-chat-settings.css?v=sections1" />
-        <link rel="stylesheet" href="../Media/CSS/workspace-navigation.css?v=sections1" />
-        <link rel="stylesheet" href="../Media/CSS/workspace-profile.css?v=sections1" />
-        <link rel="stylesheet" href="../Media/CSS/workspace-directory.css?v=sections1" />
-        <script src="../Media/JS/workspace.js?v=sections1" type="module"></script>
-        <script src="../Media/JS/ascii-background.js?v=friends-directory1" defer></script>
-        <script src="../Media/JS/home-folders.js?v=sections1" type="module"></script>
+        <link rel="stylesheet" href="../Media/CSS/workspace-navigation.css?v=contact-profile1" />
+        <link rel="stylesheet" href="../Media/CSS/workspace-profile.css?v=rail-inset1" />
+        <link rel="stylesheet" href="../Media/CSS/workspace-directory.css?v=folder-tabs-ignored1" />
+        <script src="../Media/JS/workspace.js?v=perf1" type="module"></script>
+        <script src="../Media/JS/ascii-background.js?v=viewport1" defer></script>
+        <script src="../Media/JS/home-folders.js?v=perf-ignored1" type="module"></script>
         <link rel="stylesheet" href="../Media/CSS/site-cursor.css?v=20261112-cursor2" />
-        <link rel="stylesheet" href="../Media/CSS/design-system.css?v=20261113-design10" />
+        <link rel="stylesheet" href="../Media/CSS/design-system.css?v=switch1" />
     </head>
     <body class="chat-page" data-theme="discord" data-channel-position="left" data-server-position="left">
         <div class="app-shell" id="app-shell">
@@ -109,6 +109,6 @@ $messages = [
         <?php require __DIR__ . '/views/workspace/account-settings.php'; ?>
         <?php require __DIR__ . '/views/workspace/chat-settings.php'; ?>
         <div class="toast" id="toast" role="status" aria-live="polite"></div>
-        <script src="../Media/JS/ascii-dissolve.js?v=20261113-3" defer></script>
+        <script src="../Media/JS/ascii-dissolve.js?v=perf1" defer></script>
     </body>
 </html>

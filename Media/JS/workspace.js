@@ -1,6 +1,6 @@
 import { initFriendsDirectory } from './friends-directory.js';
 import { initChatWallpaper } from './chat-wallpaper.js';
-import { fillMessageAvatar, makeMessageRow, startMessageDay } from './chat-messages.js';
+import { fillMessageAvatar, makeMessageRow, startMessageDay } from './chat-messages.js?v=copy2';
 import { bindMessageForm, chatRequest } from './chat-history.js';
 
 /* -------------------- Paneles y controles -------------------- */
@@ -55,7 +55,9 @@ const dmViewToggle = document.querySelector('#dm-view-toggle');
 const dmSearchToggle = document.querySelector('#dm-search-toggle');
 const dmSearchPopover = document.querySelector('#dm-search-popover');
 const dmMessageSearch = document.querySelector('#dm-message-search');
-const dmConversationJump = document.querySelector('#dm-conversation-jump');
+const dmTools = dmSearchToggle.parentElement;
+const dmProfile = dmTools.parentElement;
+const dmSearchHost = dmSearchPopover.parentElement;
 /* -------------------- Preferencias guardadas -------------------- */
 
 const storageKey = 'corebite.appearance.v1';
@@ -95,7 +97,7 @@ try {
         preferences.channelPosition = saved.channelPosition;
     if (['left', 'right'].includes(saved.serverPosition)) preferences.serverPosition = saved.serverPosition;
     if (typeof saved.showMembers === 'boolean') preferences.showMembers = saved.showMembers;
-    if (['standard', 'compact'].includes(saved.dmCardSize)) preferences.dmCardSize = saved.dmCardSize;
+    if (['standard', 'compact', 'sidebar'].includes(saved.dmCardSize)) preferences.dmCardSize = saved.dmCardSize;
     if (saved.colors && typeof saved.colors === 'object') {
         Object.keys(defaultThemeColors).forEach((key) => {
             if (typeof saved.colors[key] === 'string' && /^#[0-9a-f]{6}$/i.test(saved.colors[key]))
@@ -156,6 +158,14 @@ function applyPreferences(save = false) {
     }
     shell.dataset.channelPosition = preferences.channelPosition;
     shell.dataset.serverPosition = preferences.serverPosition;
+    const sidebar = preferences.dmCardSize === 'sidebar';
+    if (sidebar && dmTools.parentElement !== dmChat) {
+        dmChat.insertBefore(dmTools, document.querySelector('#dm-message-scroll'));
+        dmSearchToggle.after(dmSearchPopover);
+    } else if (!sidebar && dmTools.parentElement === dmChat) {
+        dmProfile.insertBefore(dmTools, document.querySelector('#dm-full-profile'));
+        dmSearchHost.append(dmSearchPopover);
+    }
     shell.dataset.dmCardSize = preferences.dmCardSize;
     shell.classList.toggle('members-hidden', !preferences.showMembers);
     themeChoices.forEach((input) => {
@@ -441,6 +451,10 @@ function applyDmChatSettings() {
         surface.style.setProperty('--dm-chat-font-family', chatFamilies[settings.fontFamily]);
         surface.style.setProperty('--dm-background', settings.background || 'var(--app-bg)');
     }
+    for (const group of dmChat.querySelectorAll('.dm-message-group')) {
+        setBubbleAppearance(group, settings[group.dataset.side], settings.style);
+    }
+    if (!chatDialog.open) return;
     for (const [choices, selected] of [
         [chatDialog.querySelectorAll('[name="dm-chat-style"]'), settings.style],
         [dmChatFontSizeChoices, settings.fontSize],
@@ -480,9 +494,7 @@ function applyDmChatSettings() {
             }
         }
     }
-    for (const group of dmChat.querySelectorAll('.dm-message-group')) {
-        setBubbleAppearance(group, settings[group.dataset.side], settings.style);
-    }
+
 }
 
 function saveDmChatSettings(settings) {
@@ -583,6 +595,13 @@ document.querySelectorAll('.profile-member-button').forEach((button) =>
         }
     })
 );
+function openContactProfile() {
+    const profile = dmContacts.get(activeContactId);
+    if (profile) showPublicProfile(profile);
+}
+for (const button of dmChat.querySelectorAll('[data-open-contact-profile]')) {
+    button.addEventListener('click', openContactProfile);
+}
 document.querySelector('#public-profile-close').addEventListener('click', () => publicProfileDialog.close());
 publicProfileDialog.addEventListener('click', (event) => {
     if (event.target === publicProfileDialog) publicProfileDialog.close();
@@ -658,8 +677,8 @@ chatDialog.addEventListener('click', (event) => {
     saveDmChatSettings(settings);
 });
 document.querySelector('#dm-chat-settings-open').addEventListener('click', () => {
-    applyDmChatSettings();
     chatDialog.showModal();
+    applyDmChatSettings();
 });
 document.querySelector('#chat-settings-close').addEventListener('click', () => chatDialog.close());
 membersToggle.addEventListener('click', () => {
@@ -731,13 +750,14 @@ channelsToggle.addEventListener('click', () => {
 
 function closeDmSearch(clear = false) {
     dmSearchPopover.hidden = true;
+    dmSearchToggle.setAttribute('aria-expanded', 'false');
     if (clear) {
         dmMessageSearch.value = '';
         dmMessageSearch.dispatchEvent(new Event('input'));
     }
 }
 function positionDmSearchPopover() {
-    if (dmSearchPopover.hidden) return;
+    if (dmSearchPopover.hidden || dmTools.contains(dmSearchPopover)) return;
     const button = dmSearchToggle.getBoundingClientRect();
     const width = dmSearchPopover.offsetWidth;
     const height = dmSearchPopover.offsetHeight;
@@ -756,6 +776,7 @@ dmSearchToggle.addEventListener('click', () => {
         return;
     }
     dmSearchPopover.hidden = false;
+    dmSearchToggle.setAttribute('aria-expanded', 'true');
     positionDmSearchPopover();
     dmMessageSearch.focus();
 });
@@ -856,11 +877,10 @@ function messageIdentity(side) {
     return { name: contact?.username || 'Contacto', src: contact?.hasCustomAvatar ? contact.avatar : null };
 }
 
-function appendPrivateMessage(message, identity) {
+function appendPrivateMessage(message, identity, list = document.querySelector('#dm-message-list')) {
     const { own, text, sentAt } = message;
     const author = own ? 'own' : 'peer';
     const row = makeMessageRow(identity.name, text, sentAt, identity.src);
-    const list = document.querySelector('#dm-message-list');
     const day = startMessageDay(list, sentAt);
     let card = list.lastElementChild;
     const canJoin =
@@ -928,9 +948,10 @@ function selectContact(button) {
 function renderDmMessages() {
     const own = messageIdentity('own');
     const peer = messageIdentity('peer');
-    document.querySelector('#dm-message-list').replaceChildren();
+    const rows = document.createDocumentFragment();
     for (const message of dmExamples[activeContactId] || [])
-        appendPrivateMessage(message, message.own ? own : peer);
+        appendPrivateMessage(message, message.own ? own : peer, rows);
+    document.querySelector('#dm-message-list').replaceChildren(rows);
 }
 
 const dmSearch = document.querySelector('#dm-search');
@@ -1024,11 +1045,6 @@ dmMessageSearch.addEventListener('input', () => {
         divider.hidden = !visibleDays.has(divider.dataset.day);
     });
 });
-dmConversationJump.addEventListener('click', () => {
-    document.querySelector('#dm-message-scroll').scrollTop =
-        document.querySelector('#dm-message-scroll').scrollHeight;
-    document.querySelector('#dm-message-input').focus();
-});
 
 /* -------------------- Historial y envío en el canal seleccionado -------------------- */
 
@@ -1054,8 +1070,9 @@ async function loadChannel() {
     try {
         const { messages } = await chatRequest({ ...target, action: 'list' });
         if (version !== channelVersion) return;
-        channelList.replaceChildren();
-        for (const message of messages) renderChannelMessage(message);
+        const rows = document.createDocumentFragment();
+        for (const message of messages) renderChannelMessage(rows, message);
+        channelList.replaceChildren(rows);
         const scroll = document.querySelector('#message-scroll');
         scroll.scrollTop = scroll.scrollHeight;
     } catch {
@@ -1063,12 +1080,12 @@ async function loadChannel() {
     }
 }
 
-function renderChannelMessage(message) {
-    const day = startMessageDay(channelList, message.sentAt);
+function renderChannelMessage(list, message) {
+    const day = startMessageDay(list, message.sentAt);
     const author = document.querySelector('.user-summary strong').textContent.trim();
     const row = makeMessageRow(author, message.text, message.sentAt);
     row.dataset.day = day;
-    channelList.append(row);
+    list.append(row);
 }
 
 bindMessageForm(
@@ -1081,15 +1098,21 @@ bindMessageForm(
         const id = 'account-' + target.friend;
         if (!dmContacts.has(id)) return;
         const history = (dmExamples[id] ||= []);
-        if (!history.some((item) => item.id === message.id && item.own)) {
-            history.push({ ...message, own: true });
-            history.sort((a, b) => a.sentAt - b.sentAt);
+        const alreadyShown = history.some((item) => item.id === message.id && item.own);
+        const inOrder = !history.length || message.sentAt >= history[history.length - 1].sentAt;
+        const saved = { ...message, own: true };
+        if (!alreadyShown) {
+            history.push(saved);
+            if (!inOrder) history.sort((a, b) => a.sentAt - b.sentAt);
         }
         updateDmSummary(dmList.querySelector('[data-contact-id="' + CSS.escape(id) + '"]'));
         sortDmContacts();
         if (activeContactId === id) {
-            renderDmMessages();
-            dmMessageSearch.dispatchEvent(new Event('input'));
+            if (!alreadyShown) {
+                if (inOrder) appendPrivateMessage(saved, messageIdentity('own'));
+                else renderDmMessages();
+                if (dmMessageSearch.value.trim()) dmMessageSearch.dispatchEvent(new Event('input'));
+            }
             const scroll = document.querySelector('#dm-message-scroll');
             scroll.scrollTop = scroll.scrollHeight;
         }
@@ -1134,3 +1157,5 @@ document
 
 setView('friends');
 resetSearch();
+
+window.addEventListener('message-copy-failed', () => showToast('No se pudo copiar. Selecciona el texto y usa Copiar.'));

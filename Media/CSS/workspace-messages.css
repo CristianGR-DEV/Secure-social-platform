@@ -236,6 +236,16 @@
     display: none;
 }
 
+/* Tarjeta: el primer mensaje visible presenta al autor; las demás líneas se alinean debajo. */
+:is(#dm-chat, .dm-bubble-preview)
+    .dm-message-group[data-style='bubbles']
+    > .message:not([hidden])
+    ~ .message
+    > .message-avatar {
+    visibility: hidden;
+    height: 0;
+}
+
 :is(#dm-chat, .dm-bubble-preview) .dm-message-group[data-style='classic'] {
     background: var(--bubble-fill, transparent);
     gap: 2px;
@@ -738,3 +748,53 @@
     background: var(--app-bg);
     color: var(--text);
 }
+
+/* En canales, las filas ocupan todo el ancho y comparten el carril de acciones. */
+:is(#message-list, #sample-channel-messages .message-list) { padding-inline-end: 40px; }
+.message-list .message { position: relative; }
+.message-copy {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: calc(100% + var(--copy-gap, 4px));
+    opacity: 0;
+    pointer-events: none;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 5px;
+    border: 1px dashed color-mix(in srgb, var(--accent) 60%, var(--line));
+    border-radius: 8px;
+    background: var(--panel);
+    color: color-mix(in srgb, var(--accent) 55%, var(--text));
+    cursor: pointer;
+}
+.message-copy::before {
+    content: '';
+    width: 18px;
+    height: 18px;
+    background: currentColor;
+    mask: url('../SVG/clipboard.svg') center / contain no-repeat;
+}
+#dm-message-list [data-style='bubbles'] { --copy-gap: calc(1rem + 4px); }
+/* En privados, el botón queda hacia el centro del chat, junto al bocadillo. */
+#dm-message-list [data-side='own']:is([data-style='bubbles'], [data-style='compact']) .message-copy {
+    inset-inline: auto calc(100% + var(--copy-gap, 4px));
+}
+#dm-message-list [data-style='classic'] .message-copy {
+    inset-inline: auto 0;
+}
+#dm-message-list [data-style='classic'] .message:is(.show-copy, :focus-within) .message-body {
+    margin-inline-end: 40px;
+    min-height: 32px;
+}
+.message.show-copy .message-copy, .message-copy:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+}
+.message-copy:hover, .message-copy:focus-visible, .message-copy.is-copied {
+    color: var(--text);
+    background: color-mix(in srgb, var(--accent) 24%, var(--panel));
+    border: 1px solid var(--accent);
+}
+.message-copy.is-copied::before { mask-image: url('../SVG/check.svg'); }

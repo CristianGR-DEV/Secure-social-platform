@@ -62,8 +62,8 @@ if (!isset($account)) {
                 <?php endforeach; ?>
             </div>
             <label class="dm-avatar-option">
-                <input type="checkbox" data-dm-field="showAvatars" />
-                Mostrar el avatar en cada mensaje
+                <input class="cb-switch" type="checkbox" role="switch" data-dm-field="showAvatars" />
+                Mostrar avatares
             </label>
             <small class="dm-avatar-note" hidden>El estilo Burbuja siempre oculta los avatares.</small>
         </fieldset>
