@@ -106,7 +106,7 @@ Las variables heredadas `--color-primario`, `--color-terciario`, `--fondo-crista
 
 - El fondo ASCII calcula únicamente las filas visibles. El patrón conserva sus coordenadas en el documento al desplazarse, incluso con movimiento reducido.
 
-- La vista Lateral de los chats privados reúne identidad, estado, presentación y actividad a la derecha. En pantallas estrechas la cabecera da acceso al perfil completo.
+- La vista Lateral de los chats privados reúne identidad, estado, presentación y actividad a la derecha. Con un ancho de 1000 px o menos usa la tarjeta Reducida. Al ampliar la ventana recupera la tarjeta Lateral elegida en los ajustes.
 
 - En la vista Lateral, Buscar, Llamar y Ajustes comparten una burbuja centrada sobre el historial. El buscador se expande dentro de ella y el historial se desplaza por separado.
 

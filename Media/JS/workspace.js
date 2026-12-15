@@ -108,6 +108,23 @@ try {
     /* Usa los valores iniciales cuando el almacenamiento del navegador no esté disponible. */
 }
 
+const compactProfileViewport = window.matchMedia('(max-width: 1000px)');
+
+function applyDmCardLayout() {
+    const selectedSize = preferences.dmCardSize;
+    const visibleSize = selectedSize === 'sidebar' && compactProfileViewport.matches ? 'compact' : selectedSize;
+    if (visibleSize === 'sidebar' && dmTools.parentElement !== dmChat) {
+        dmChat.insertBefore(dmTools, document.querySelector('#dm-message-scroll'));
+        dmSearchToggle.after(dmSearchPopover);
+    } else if (visibleSize !== 'sidebar' && dmTools.parentElement === dmChat) {
+        dmProfile.insertBefore(dmTools, document.querySelector('#dm-full-profile'));
+        dmSearchHost.append(dmSearchPopover);
+    }
+    shell.dataset.dmCardSize = visibleSize;
+}
+
+compactProfileViewport.addEventListener('change', applyDmCardLayout);
+
 function applyPreferences(save = false) {
     document.body.dataset.theme = preferences.theme;
     const customProperties = [
@@ -158,15 +175,7 @@ function applyPreferences(save = false) {
     }
     shell.dataset.channelPosition = preferences.channelPosition;
     shell.dataset.serverPosition = preferences.serverPosition;
-    const sidebar = preferences.dmCardSize === 'sidebar';
-    if (sidebar && dmTools.parentElement !== dmChat) {
-        dmChat.insertBefore(dmTools, document.querySelector('#dm-message-scroll'));
-        dmSearchToggle.after(dmSearchPopover);
-    } else if (!sidebar && dmTools.parentElement === dmChat) {
-        dmProfile.insertBefore(dmTools, document.querySelector('#dm-full-profile'));
-        dmSearchHost.append(dmSearchPopover);
-    }
-    shell.dataset.dmCardSize = preferences.dmCardSize;
+    applyDmCardLayout();
     shell.classList.toggle('members-hidden', !preferences.showMembers);
     themeChoices.forEach((input) => {
         input.checked = input.value === preferences.theme;
